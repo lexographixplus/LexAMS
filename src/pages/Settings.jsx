@@ -93,17 +93,19 @@ export default function Settings() {
 
   return (
     <div>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700 }}>Settings</h1>
-      <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>
-        Manage workspace details{isPro ? ' and branding' : ''}. Personal account details live under My account.
-      </p>
+      <header className="lx-page-head">
+        <div>
+          <h1>Settings</h1>
+          <p>Manage workspace details{isPro ? ' and branding' : ''}. Personal account details live under My account.</p>
+        </div>
+      </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isPro ? '1fr 1fr' : 'minmax(0, 620px)', gap: 24, marginTop: 24 }}>
+      <div className={`lx-settings-grid${isPro ? ' two' : ''}`}>
         <div style={{
           background: 'var(--surface-card)', border: '1px solid var(--border-default)',
           borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)', padding: '24px 28px',
         }}>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>Organization details</div>
+          <h2 className="lx-settings-title">Organisation details</h2>
           <form onSubmit={saveProfile} style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label htmlFor="settings-org-name" style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Organisation name</label>
@@ -125,7 +127,7 @@ export default function Settings() {
             background: 'var(--surface-card)', border: '1px solid var(--border-default)',
             borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)', padding: '24px 28px',
           }}>
-            <div style={{ fontSize: 16, fontWeight: 600 }}>Organization logo</div>
+            <h2 className="lx-settings-title">Organisation logo</h2>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6, lineHeight: 1.5 }}>
               This logo appears on certificates and branded Pro communications. Use a PNG, JPG, or WebP image under 2MB.
             </p>
@@ -133,8 +135,8 @@ export default function Settings() {
             <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
               {logoUrl ? (
                 <div style={{ position: 'relative' }}>
-                  <img src={logoUrl} alt="Organization logo" style={{ maxWidth: 200, maxHeight: 120, objectFit: 'contain', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', padding: 12, background: '#FFFFFF' }} />
-                  <button onClick={removeLogo} title="Remove logo" style={{ position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: 999, background: 'var(--color-danger)', color: '#FFFFFF', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12 }}><X size={14} /></button>
+                  <img src={logoUrl} alt="Organisation logo" style={{ maxWidth: 200, maxHeight: 120, objectFit: 'contain', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', padding: 12, background: '#FFFFFF' }} />
+                  <button type="button" onClick={removeLogo} title="Remove logo" aria-label="Remove the organisation logo" style={{ position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: 999, background: 'var(--color-danger)', color: '#FFFFFF', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 12 }}><X size={14} /></button>
                 </div>
               ) : (
                 <div style={{ width: 200, height: 120, borderRadius: 'var(--radius-md)', border: '2px dashed var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>No logo uploaded</div>
@@ -149,7 +151,7 @@ export default function Settings() {
 
             {logoUrl && (
               <div style={{ marginTop: 20, padding: '14px 16px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Your organization logo will be used on generated certificates and branded communications.
+                Your organisation logo will be used on generated certificates and branded communications.
               </div>
             )}
           </div>

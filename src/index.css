@@ -201,9 +201,7 @@ input, select, textarea { font-family: var(--font-body); }
   gap: 24px !important;
 }.lexams-ui-surveys > div > div:first-child h2,
 .lexams-ui-assessments > div > div:first-child h2,
-.lexams-ui-certificates h2,
-.lexams-ui-settings h2,
-.lexams-ui-team h2 {
+.lexams-ui-certificates h2 {
   font-size: clamp(26px, 3vw, 34px) !important;
   line-height: 1.15 !important;
 }.lexams-ui-surveys .table-scroll,
