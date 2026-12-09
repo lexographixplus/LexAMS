@@ -12,6 +12,7 @@ import ActivityReportPulse from '../components/reporting/ActivityReportPulse';
 import ActivityOperationsPanel from '../components/ActivityOperationsPanel';
 import ActivityWideCheckinPanel from '../components/ActivityWideCheckinPanel';
 import SkeletonScreen from '../components/Skeleton';
+import { shortLink } from '../lib/shareLink';
 
 const ActivityReportWorkspace = lazy(() => import('../components/reporting/ActivityReportWorkspace'));
 
@@ -44,7 +45,8 @@ export default function ActivityDetail() {
     upsertAttendance, issueCertificate, updateActivity, deleteActivity,
   } = useData();
   const [tab, setTab] = useState(initialActivityTab);
-  const [session, setSession] = useState('Day 1');
+  // The Dashboard's Today panel links here with ?session=Day N.
+  const [session, setSession] = useState(() => new URLSearchParams(window.location.search).get('session') || 'Day 1');
   const [certType, setCertType] = useState('completion');
   const { profile, isDemo } = useAuth();
   const [showEdit, setShowEdit] = useState(false);
@@ -211,11 +213,11 @@ export default function ActivityDetail() {
               <div className="lx-activity-share-list">
                 <div className="lx-activity-share-item">
                   <span>Registration link</span>
-                  <div className="lx-activity-linkbox"><code>{regLink}</code><button className="lx-activity-icon-btn" onClick={() => copyToClipboard(regLink, 'Registration')} aria-label="Copy the registration link"><Copy size={14} /></button><a className="lx-activity-icon-btn" href={regLink} target="_blank" rel="noopener noreferrer" aria-label="Open the registration page in a new tab"><ExternalLink size={14} /></a></div>
+                  <div className="lx-activity-linkbox"><code title={regLink}>{shortLink(regLink)}</code><button className="lx-activity-icon-btn" onClick={() => copyToClipboard(regLink, 'Registration')} aria-label="Copy the registration link"><Copy size={14} /></button><a className="lx-activity-icon-btn" href={regLink} target="_blank" rel="noopener noreferrer" aria-label="Open the registration page in a new tab"><ExternalLink size={14} /></a></div>
                 </div>
                 <div className="lx-activity-share-item">
                   <span>Attendance check-in link</span>
-                  <div className="lx-activity-linkbox"><code>{attLink}</code><button className="lx-activity-icon-btn" onClick={() => copyToClipboard(attLink, 'Attendance')} aria-label="Copy the attendance check-in link"><Copy size={14} /></button><a className="lx-activity-icon-btn" href={attLink} target="_blank" rel="noopener noreferrer" aria-label="Open the attendance check-in page in a new tab"><ExternalLink size={14} /></a></div>
+                  <div className="lx-activity-linkbox"><code title={attLink}>{shortLink(attLink)}</code><button className="lx-activity-icon-btn" onClick={() => copyToClipboard(attLink, 'Attendance')} aria-label="Copy the attendance check-in link"><Copy size={14} /></button><a className="lx-activity-icon-btn" href={attLink} target="_blank" rel="noopener noreferrer" aria-label="Open the attendance check-in page in a new tab"><ExternalLink size={14} /></a></div>
                 </div>
               </div>
             </section>

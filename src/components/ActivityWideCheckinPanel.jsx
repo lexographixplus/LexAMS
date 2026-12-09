@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Clock3, Copy, Edit3, Printer, QrCode as QrIcon, X } from 'lucide-react';
 import QrCode from './QrCode';
+import { shortLink } from '../lib/shareLink';
 
 function timeValue(value) { return value ? String(value).slice(0, 5) : ''; }
 
@@ -148,7 +149,7 @@ export default function ActivityWideCheckinPanel() {
           <button className="lexdaily-secondary" onClick={() => setSettingsOpen(true)}><Edit3 size={14} /> Edit window</button>
         </div>
       </div>
-      <div className="lexdaily-linkbar"><strong>Permanent check-in link</strong><code>{link}</code><button className="lexdaily-icon" onClick={() => copyLink(link)} title="Copy"><Copy size={13} /></button></div>
+      <div className="lexdaily-linkbar"><strong>Permanent check-in link</strong><code title={link}>{shortLink(link)}</code><button className="lexdaily-icon" onClick={() => copyLink(link)} title="Copy"><Copy size={13} /></button></div>
       {error && <div className="lexdaily-error">{error}</div>}
       {settingsOpen && <SettingsDialog activity={activity} onClose={() => setSettingsOpen(false)} onSaved={updated => { setActivity(updated); setSettingsOpen(false); notify('Activity check-in window updated'); }} />}
       {posterOpen && <Poster activity={activity} link={link} onClose={() => setPosterOpen(false)} />}

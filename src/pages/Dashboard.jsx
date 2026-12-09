@@ -3,6 +3,7 @@ import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
 import SkeletonScreen from '../components/Skeleton';
 import { fmtRange, statusChip } from '../lib/format';
+import { todaysActivities } from '../lib/todayPanel';
 import {
   ArrowRight,
   Award,
@@ -125,6 +126,10 @@ export default function Dashboard() {
           activeAssessments ? `${activeAssessments} open ${activeAssessments === 1 ? 'assessment' : 'assessments'}` : null,
         ].filter(Boolean).join(' · ');
 
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = todaysActivities({ activities, attendance, getRegistered: getRegsForActivity, today: todayIso });
+
   const recent = [...activities]
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))
     .slice(0, 5);
@@ -135,6 +140,16 @@ export default function Dashboard() {
         .lexdash-summary { display:grid; grid-template-columns: repeat(4,1fr); gap:12px; }
         .lexdash-main { display:grid; grid-template-columns: 1.15fr .85fr; gap:20px; margin-top:20px; }
         .lexdash-activity-row { display:grid; grid-template-columns: 1.8fr .8fr 1fr .7fr; gap:14px; align-items:center; }
+        .lexdash-today { margin-bottom: 20px; padding: 18px 20px; border: 1px solid var(--border-default); border-radius: 16px; background: var(--surface-card); box-shadow: var(--shadow-card); }
+        .lexdash-today h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 16px; color: var(--text-primary); }
+        .lexdash-today ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .lexdash-today li { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border-default); }
+        .lexdash-today li:first-child { padding-top: 0; border-top: 0; }
+        .lexdash-today-name { flex: 1 1 220px; min-width: 0; }
+        .lexdash-today-name strong { display: block; font-size: 14px; color: var(--text-primary); }
+        .lexdash-today-name span { font-size: 13px; color: var(--text-secondary); }
+        .lexdash-today-count { font-size: 13px; color: var(--text-secondary); }
+        .lexdash-today-count strong { color: var(--text-primary); }
         @media (max-width: 1100px) {
           .lexdash-summary { grid-template-columns: repeat(2,1fr); }
           .lexdash-main { grid-template-columns: 1fr; }
@@ -164,6 +179,26 @@ export default function Dashboard() {
           </button>
         </div>
       </header>
+
+      {today.length > 0 && (
+        <section className="lexdash-today" aria-labelledby="lexdash-today-title">
+          <h2 id="lexdash-today-title">Today</h2>
+          <ul>
+            {today.map(item => (
+              <li key={item.activity.id}>
+                <div className="lexdash-today-name">
+                  <strong>{item.activity.title}</strong>
+                  <span>{item.sessionLabel}{item.sessions > 1 ? ` of ${item.sessions}` : ''}{item.activity.venue ? ` · ${item.activity.venue}` : ''}</span>
+                </div>
+                <span className="lexdash-today-count"><strong>{item.checkedIn}</strong> of {item.registered} checked in</span>
+                <button type="button" className="lx-btn lx-btn-primary" onClick={() => navigate(`/app/activities/${item.activity.id}?view=attendance&session=${encodeURIComponent(item.sessionLabel)}`)}>
+                  Take attendance
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="lexdash-summary">
         <Metric label="Activities" value={activities.length} sub={`${ongoing.length} ongoing`} icon={CalendarPlus} />
