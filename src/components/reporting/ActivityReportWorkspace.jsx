@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, BookOpenCheck, CheckCircle2, FilePlus2, FileText, LayoutTemplate, LockKeyhole, Pencil, Plus, Printer, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FilePlus2, FileText, LayoutTemplate, LockKeyhole, Pencil, Plus, Printer, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import { canCreateActivityReport } from '../../../shared/commercial.js';
 import { REPORT_SECTION_TYPES, REPORT_SOURCE_TYPES, reportSourceLabel } from '../../../shared/reporting.js';
 import { getActivityReportPreview } from '../../lib/activityReportPreviewDemo';
@@ -122,8 +122,8 @@ export default function ActivityReportWorkspace({ activity }) {
   if (!data) return <div className="activity-report-error"><AlertCircle size={22}/><strong>Reporting workspace unavailable</strong><p>{error || 'Try again shortly.'}</p><button onClick={() => { setLoading(true); setError(''); load(); }}>Retry</button></div>;
 
   return <div className="activity-report-workspace">
-    <section className="activity-report-hero"><div><span><BookOpenCheck size={14}/>Phase 2C–2E · Living report</span><h3>Build the report while the activity happens</h3><p>Combine editorial writing with verified sessions, participants, attendance, budget, journal, learning and certificate records—without silently overwriting approved work.</p></div>{report && <div className="activity-report-progress"><strong>{report.completion.percent}%</strong><span>report complete</span><div><i style={{ width: `${report.completion.percent}%` }}/></div></div>}</section>
-    {data.permissions.readOnlyPreview && <div className="activity-report-preview-note"><strong>Preview mode:</strong> this is a synthetic, read-only report showing linked data, generated narrative and source-change review.</div>}
+    <section className="activity-report-hero"><div><h3>Activity report</h3><p>Write as the activity runs. Figures come from your sessions, attendance, budget and learning records, and approved text is never overwritten.</p></div>{report && <div className="activity-report-progress"><strong>{report.completion.percent}%</strong><span>report complete</span><div><i style={{ width: `${report.completion.percent}%` }}/></div></div>}</section>
+    {data.permissions.readOnlyPreview && <div className="activity-report-preview-note">Demo preview: this report is read-only.</div>}
     {isFree && <div className="activity-report-message commercial"><LockKeyhole size={17}/><span><strong>Your basic activity report is included.</strong> Use built-in templates, linked evidence, manual writing and Print/PDF. Pro adds multiple reports, custom templates, grounded draft generation and approval workflows.</span><button onClick={() => upgrade('living-reporting')}>View Pro</button></div>}
     {message && <div className="activity-report-message success">{message}</div>}
     {error && <div className="activity-report-message error">{error}</div>}

@@ -142,6 +142,14 @@ function distribution(values, labels) {
   return labels.map(label => ({ label, value: values.filter(value => value === label).length }));
 }
 
+// Response rows shaped like the data API's, for the survey and assessment lists.
+export function getPreviewResponseRows() {
+  return {
+    surveyResponses: surveyResponses.map(row => ({ survey_id: row.surveyId })),
+    assessmentSubmissions: assessmentSubmissions.map(row => ({ assessment_id: row.assessmentId, passed: row.passed, submitted_at: row.submittedAt })),
+  };
+}
+
 export function getReportPreviewAdvanced(filters = {}) {
   const filteredSurveyResponses = surveyResponses.filter(row => matchesCommonFilters(row, filters))
     .filter(row => !filters.survey || filters.survey === 'all' || String(row.surveyId) === String(filters.survey));

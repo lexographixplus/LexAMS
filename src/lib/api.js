@@ -80,21 +80,6 @@ function makeApiClient(mode = 'authenticated') {
   return {
     from(table) { return new QueryBuilder(table, mode, state); },
     storage: makeStorage(state),
-    async rpc(name) {
-      try {
-        const response = await fetch('/api/rpc', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ name }),
-        });
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) return { data: null, error: normalizeError(body.error || body.message) };
-        return { data: body.data ?? null, error: null };
-      } catch (error) {
-        return { data: null, error: normalizeError(error) };
-      }
-    },
   };
 }
 

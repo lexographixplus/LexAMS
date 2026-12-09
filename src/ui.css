@@ -65,7 +65,7 @@
 }
 
 .lx-splash-mark {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-navy-900);
@@ -100,7 +100,7 @@
 }
 
 .lx-message-brand {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-navy-900);
@@ -781,4 +781,31 @@
   .lx-field-pair {
     grid-template-columns: 1fr;
   }
+}
+
+/* List pages (Surveys, Assessments): a filter row above the list, and the
+   response count beside each item's details. */
+.lx-list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lx-list-toolbar .lx-field {
+  width: auto;
+  min-width: 240px;
+}
+
+.lx-list-count {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (max-width: 640px) {
+  .lx-list-row { flex-wrap: wrap; gap: 12px; }
+  .lx-list-row > :first-child { flex: 1 1 100%; min-width: 0; }
+  .lx-list-toolbar .lx-field { min-width: 0; flex: 1; }
 }

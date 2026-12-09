@@ -298,6 +298,12 @@ function percent(value, total) {
   return total ? Math.round((value / total) * 100) : 0;
 }
 
+// Once an activity is over, unfinished tasks are a record to tidy, not a
+// deadline to chase, so the interface stops calling them overdue.
+export function isActivityClosed(activity) {
+  return /^(completed|closed|cancell?ed)$/i.test(String(activity?.status || '').trim());
+}
+
 export function calculatePlanningSummary({ tasks = [], sessions = [], today = new Date().toISOString().slice(0, 10) } = {}) {
   const activeTasks = tasks.filter(task => task.status !== 'done');
   const completedTasks = tasks.filter(task => task.status === 'done').length;

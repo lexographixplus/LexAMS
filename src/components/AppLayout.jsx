@@ -1,27 +1,40 @@
-import { useState, useEffect } from 'react';
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
-import { isTrialingSubscription, trialDaysLabel, trialDaysRemaining } from '../../shared/trial.js';
+import { PRO_TRIAL_DAYS, isTrialingSubscription, trialDaysLabel, trialDaysRemaining } from '../../shared/trial.js';
 import useDocumentTitle from '../lib/useDocumentTitle';
+import CommandPalette from './CommandPalette';
+import '../shell.css';
 import {
   LayoutDashboard, CalendarRange, Users, Award, FileBarChart,
   ClipboardCheck, GraduationCap, Settings, UsersRound, Mail,
-  CreditCard, LogOut, Menu, ShieldCheck, X,
+  CreditCard, LogOut, Menu, ShieldCheck, X, Search, Plus,
+  CalendarPlus, UserPlus, ChevronDown,
 } from 'lucide-react';
 
-const navItems = [
-  { to: '/app', icon: LayoutDashboard, label: 'Dashboard', end: true },
-  { to: '/app/activities', icon: CalendarRange, label: 'Activities' },
-  { to: '/app/participants', icon: Users, label: 'Participants' },
-  { to: '/app/surveys', icon: ClipboardCheck, label: 'Surveys' },
-  { to: '/app/assessments', icon: GraduationCap, label: 'Assessments' },
-  { to: '/app/certificates', icon: Award, label: 'Certificates' },
-  { to: '/app/communications', icon: Mail, label: 'Communications', proOnly: true },
-  { to: '/app/reports', icon: FileBarChart, label: 'Reports' },
-  { to: '/app/team', icon: UsersRound, label: 'Team', proOnly: true },
-  { to: '/app/settings', icon: Settings, label: 'Settings' },
-  { to: '/app/billing', icon: CreditCard, label: 'Billing & plan' },
+// Grouped by the job people come to do, not listed flat. Order inside a group
+// follows the life of an activity.
+const navGroups = [
+  { label: 'Run', items: [
+    { to: '/app', icon: LayoutDashboard, label: 'Dashboard', end: true },
+    { to: '/app/activities', icon: CalendarRange, label: 'Activities' },
+    { to: '/app/participants', icon: Users, label: 'Participants' },
+  ] },
+  { label: 'Engage', items: [
+    { to: '/app/surveys', icon: ClipboardCheck, label: 'Surveys' },
+    { to: '/app/assessments', icon: GraduationCap, label: 'Assessments' },
+    { to: '/app/certificates', icon: Award, label: 'Certificates' },
+    { to: '/app/communications', icon: Mail, label: 'Communications', proOnly: true },
+  ] },
+  { label: 'Insights', items: [
+    { to: '/app/reports', icon: FileBarChart, label: 'Reports' },
+  ] },
+  { label: 'Admin', items: [
+    { to: '/app/team', icon: UsersRound, label: 'Team', proOnly: true },
+    { to: '/app/settings', icon: Settings, label: 'Settings' },
+    { to: '/app/billing', icon: CreditCard, label: 'Billing & plan' },
+  ] },
 ];
 
 const pageTitles = {
@@ -40,157 +53,214 @@ const pageTitles = {
   '/app/admin/billing': 'Billing administration',
 };
 
+const newActions = [
+  { label: 'New activity', icon: CalendarPlus, to: '/app/activities' },
+  { label: 'Add participant', icon: UserPlus, to: '/app/participants' },
+  { label: 'New survey', icon: ClipboardCheck, to: '/app/surveys' },
+  { label: 'New assessment', icon: GraduationCap, to: '/app/assessments' },
+  { label: 'Issue certificates', icon: Award, to: '/app/certificates' },
+];
+
+function NewMenu() {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = event => { if (ref.current && !ref.current.contains(event.target)) setOpen(false); };
+    const onKey = event => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  return (
+    <div className="lx-new" ref={ref}>
+      <button type="button" className="lx-btn lx-btn-primary lx-new-trigger" aria-label="Create new" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+        <Plus size={16} aria-hidden="true" /> <span className="lx-new-label">New</span> <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="lx-new-menu" role="menu" aria-label="Create">
+          {newActions.map(action => (
+            <button key={action.label} type="button" role="menuitem" onClick={() => { setOpen(false); navigate(action.to); }}>
+              <action.icon size={16} aria-hidden="true" /> {action.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlanCard({ billing, isPro }) {
+  const subscription = billing?.subscription;
+  const isTrialing = isTrialingSubscription(subscription);
+  const trialDays = subscription?.trial_days_remaining
+    ?? trialDaysRemaining(subscription?.trial_ends_at || subscription?.current_period_end);
+
+  if (isTrialing) {
+    const left = Math.max(0, Math.min(PRO_TRIAL_DAYS, Number(trialDays) || 0));
+    const used = Math.round(((PRO_TRIAL_DAYS - left) / PRO_TRIAL_DAYS) * 100);
+    return (
+      <div className="lx-plan-card">
+        <div className="lx-plan-card-head"><span>Pro trial</span><strong>{trialDaysLabel(trialDays)}</strong></div>
+        <p>Every Pro feature is on. The workspace moves to Free when the trial ends unless you upgrade.</p>
+        <div className="lx-plan-meter" role="img" aria-label={`${used}% of the trial used`}><i style={{ width: `${used}%` }} /></div>
+        <NavLink to="/app/billing" className="lx-plan-link">View plan</NavLink>
+      </div>
+    );
+  }
+  if (isPro) {
+    return (
+      <div className="lx-plan-card">
+        <div className="lx-plan-card-head"><span>Pro plan</span></div>
+        <p>All features are unlocked for this workspace.</p>
+        <NavLink to="/app/billing" className="lx-plan-link">Billing &amp; plan</NavLink>
+      </div>
+    );
+  }
+  return (
+    <div className="lx-plan-card">
+      <div className="lx-plan-card-head"><span>Free plan</span></div>
+      <p>Communications, team roles and awards come with Pro.</p>
+      <NavLink to="/app/billing" className="lx-plan-link lx-plan-link-accent">Upgrade to Pro</NavLink>
+    </div>
+  );
+}
+
 export default function AppLayout() {
   const { user, profile, billing, signOut, isPro } = useAuth();
-  const { activities, participants, certificates, surveys, assessments, error: dataError, refetch } = useData();
+  const { error: dataError, refetch } = useData();
   const orgName = profile?.org_name || 'Your workspace';
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+  useEffect(() => { setSidebarOpen(false); setSearchOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    const onKey = event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const userName = profile?.full_name || user?.user_metadata?.full_name || 'Admin User';
   const role = profile?.role || 'Institution Administrator';
-  const planNavItems = navItems.filter(item => !item.proOnly || isPro);
-  const visibleNavItems = profile?.platform_admin
-    ? [...planNavItems, { to: '/app/admin/billing', icon: ShieldCheck, label: 'Billing admin' }]
-    : planNavItems;
+  const groups = navGroups
+    .map(group => ({ ...group, items: group.items.filter(item => !item.proOnly || isPro) }))
+    .filter(group => group.items.length);
+  if (profile?.platform_admin) {
+    groups[groups.length - 1].items.push({ to: '/app/admin/billing', icon: ShieldCheck, label: 'Billing admin' });
+  }
   const initials = userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-  const isTrialing = isTrialingSubscription(billing?.subscription);
-  const trialDays = billing?.subscription?.trial_days_remaining
-    ?? trialDaysRemaining(billing?.subscription?.trial_ends_at || billing?.subscription?.current_period_end);
-  const planLabel = isTrialing ? `Pro trial · ${trialDaysLabel(trialDays)}` : (isPro ? 'Pro plan' : 'Free plan');
 
   const isActivityDetail = location.pathname.startsWith('/app/activities/');
   // Null for any address the shell does not recognise, so the not-found screen
   // rendered inside it keeps the title it set for itself.
   const knownTitle = pageTitles[location.pathname] || (isActivityDetail ? 'Activity' : null);
-  // Screens that know something more specific (an activity's own name, say) set
-  // their own title; this is the fallback so no tab is left with a generic one.
   useDocumentTitle(knownTitle);
 
-  // The trail lists a page's ancestors and stops there. The page states its own
-  // name in its heading, so repeating it here is the duplication this replaced.
-  // The dashboard is the workspace root and therefore has no trail at all.
-  const isDashboard = location.pathname === '/app';
-  const crumbs = isDashboard ? [] : [{ label: orgName, to: '/app' }];
+  // The trail lists a page's ancestors only; the dashboard is the root and has none.
+  const crumbs = [];
   if (isActivityDetail) crumbs.push({ label: 'Activities', to: '/app/activities' });
 
-  const counts = {
-    Activities: activities.length,
-    Participants: participants.length,
-    Surveys: surveys.length,
-    Assessments: assessments.length,
-    Certificates: certificates.length,
-  };
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   const sidebarContent = (
     <>
-      <div style={{ padding: '26px 24px 22px', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, color: '#FFFFFF', lineHeight: 1.1 }}>LexAMS</div>
-            <div style={{ fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.66)', marginTop: 6 }}>by LexoStudio</div>
-          </div>
-          <button onClick={() => setSidebarOpen(false)} aria-label="Close navigation menu" className="mobile-only" style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', padding: 4, cursor: 'pointer' }}><X size={20} /></button>
+      <div className="lx-side-brand">
+        <div>
+          <div className="lx-side-wordmark">LexAMS</div>
+          <div className="lx-side-byline">by LexoGraphix Plus</div>
         </div>
+        <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close navigation menu" className="lx-side-close"><X size={20} /></button>
       </div>
 
-      <nav aria-label="Workspace sections" style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '14px 12px', flex: 1, overflowY: 'auto' }}>
-        {visibleNavItems.map(item => (
-          <NavLink key={item.to} to={item.to} end={item.end}
-            style={({ isActive }) => ({
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '10px 12px', borderRadius: 'var(--radius-md)',
-              fontSize: 14, fontWeight: 600, textDecoration: 'none',
-              color: isActive ? '#FFFFFF' : 'rgba(255,255,255,0.72)',
-              background: isActive ? 'rgba(255,255,255,0.12)' : 'transparent',
-            })}
-          >
-            <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><item.icon size={18} />{item.label}</span>
-            {counts[item.label] !== undefined && <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.66)' }}>{counts[item.label]}</span>}
-          </NavLink>
+      <div className="lx-side-workspace" title={orgName}>{orgName}</div>
+
+      <nav aria-label="Workspace sections" className="lx-side-nav">
+        {groups.map(group => (
+          <div key={group.label} className="lx-side-group">
+            <div className="lx-side-group-label" aria-hidden="true">{group.label}</div>
+            {group.items.map(item => (
+              <NavLink key={item.to} to={item.to} end={item.end} className="lx-side-link">
+                <item.icon size={18} aria-hidden="true" />{item.label}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
-      <div style={{ padding: '18px 24px', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>{orgName}</div>
-        <div style={{ fontSize: 12, color: isTrialing ? 'var(--color-gold-500)' : 'rgba(255,255,255,0.66)', marginTop: 3 }}>{planLabel}</div>
-        <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, fontSize: 12, fontWeight: 600, color: 'var(--color-gold-500)', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}><LogOut size={14} /> Sign out</button>
+      <div className="lx-side-foot">
+        <PlanCard billing={billing} isPro={isPro} />
+        <button type="button" onClick={signOut} className="lx-side-signout"><LogOut size={14} aria-hidden="true" /> Sign out</button>
       </div>
     </>
   );
 
   return (
     <>
-      <style>{`
-        .desktop-sidebar { display: flex; }
-        .mobile-overlay { display: none; }
-        .mobile-sidebar { display: none; }
-        .mobile-only { display: none !important; }
-        .hamburger { display: none; }
-        .user-account-link { display: flex; }
-        .user-account-label { display: block; }
-        .content-pad { padding: 30px 40px 72px; }
-        .topbar-pad { padding: 14px 40px; }
-        @media (max-width: 768px) {
-          .desktop-sidebar { display: none !important; }
-          .mobile-only { display: flex !important; }
-          .hamburger { display: flex !important; }
-          .user-account-label { display: none; }
-          .content-pad { padding: 20px 16px 60px; }
-          .topbar-pad { padding: 12px 16px; }
-          .trial-banner { align-items: flex-start !important; }
-          .trial-banner a { width: 100%; justify-content: center; }
-          .mobile-overlay { display: block; position: fixed; inset: 0; background: rgba(0,43,84,0.4); z-index: 200; }
-          .mobile-sidebar { display: flex; position: fixed; top: 0; left: 0; bottom: 0; width: 270px; z-index: 210; flex-direction: column; background: var(--surface-inverse); box-shadow: var(--shadow-raised); }
-        }
-      `}</style>
       <a className="lx-skip-link" href="#main-content">Skip to main content</a>
-      <div className="lx-app" style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-        <div className="desktop-sidebar" style={{ width: 232, flexShrink: 0, background: 'var(--surface-inverse)', flexDirection: 'column' }}>{sidebarContent}</div>
-        {sidebarOpen && <><div className="mobile-overlay" onClick={() => setSidebarOpen(false)} /><div className="mobile-sidebar">{sidebarContent}</div></>}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <div className="topbar-pad" style={{ background: 'var(--surface-card)', borderBottom: '1px solid var(--border-default)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <button className="hamburger" aria-label="Open navigation menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)} style={{ background: 'none', border: 'none', padding: 4, color: 'var(--text-primary)', cursor: 'pointer', alignItems: 'center' }}><Menu size={22} /></button>
-              <nav aria-label="Breadcrumb" className="lx-crumbs">
-                <ol>
-                  {crumbs.map((crumb, index) => (
-                    <li key={`${crumb.label}-${index}`} className={index === crumbs.length - 1 ? 'lx-crumb-parent' : undefined}>
-                      {crumb.to ? <NavLink to={crumb.to}>{crumb.label}</NavLink> : <span>{crumb.label}</span>}
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            </div>
-            <NavLink to="/app/account" className="user-account-link" aria-label="Open My account" title="My account" style={{ alignItems: 'center', gap: 12, color: 'inherit', textDecoration: 'none' }}>
-              <div style={{
-                width: 34, height: 34, borderRadius: 999,
-                background: 'var(--color-navy-900)', color: '#FFFFFF',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 600,
-              }}>{initials}</div>
-              <div className="user-account-label">
-                <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2 }}>{userName}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.3 }}>{role}</div>
-              </div>
-            </NavLink>
-          </div>
+      <div className="lx-app lx-shell">
+        <aside className="lx-sidebar lx-sidebar-desktop">{sidebarContent}</aside>
+        {sidebarOpen && <>
+          <div className="lx-sidebar-overlay" onClick={() => setSidebarOpen(false)} />
+          <aside className="lx-sidebar lx-sidebar-mobile">{sidebarContent}</aside>
+        </>}
 
-          {/* Content */}
-          <div style={{ flex: 1, overflowY: 'auto' }}>
-            <main id="main-content" tabIndex={-1} className="content-pad" style={{ maxWidth: 1180, margin: '0 auto' }}>
-              {isTrialing && <div className="trial-banner" role="status" style={{ marginBottom: 18, padding: '12px 14px', border: '1px solid #E8C568', borderRadius: 'var(--radius-md)', background: '#FFF8E8', color: '#5F4300', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', fontSize: 13, lineHeight: 1.5 }}>
-                <span><strong>Pro trial · {trialDaysLabel(trialDays)}</strong> Explore every Pro feature. Your workspace moves to Free automatically when the trial ends unless you upgrade.</span>
-                <NavLink to="/app/billing" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 34, padding: '7px 11px', borderRadius: 'var(--radius-sm)', background: 'var(--color-navy-900)', color: '#fff', fontSize: 12, fontWeight: 800, textDecoration: 'none' }}>View plan</NavLink>
-              </div>}
-              {dataError && <div role="alert" style={{ marginBottom: 18, padding: 14, border: '1px solid #F1B7B2', borderRadius: 9, background: '#FFF1F0', color: '#8B2727', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13 }}><span><strong>Workspace data could not be loaded.</strong> {dataError}</span><button onClick={refetch} style={{ border: '1px solid currentColor', borderRadius: 7, background: 'transparent', color: 'inherit', padding: '7px 10px', fontWeight: 800, cursor: 'pointer' }}>Try again</button></div>}
+        <div className="lx-panel">
+          <header className="lx-topbar">
+            <div className="lx-topbar-start">
+              <button type="button" className="lx-hamburger" aria-label="Open navigation menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}><Menu size={22} /></button>
+              <button type="button" className="lx-search-trigger" onClick={() => setSearchOpen(true)} aria-label="Search activities, people and certificates">
+                <Search size={18} aria-hidden="true" />
+                <span className="lx-search-placeholder">Search activities, people, certificates…</span>
+                <kbd aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+              </button>
+            </div>
+            <div className="lx-topbar-end">
+              <NewMenu />
+              <NavLink to="/app/account" className="lx-user" aria-label="Open My account" title="My account">
+                <span className="lx-avatar" aria-hidden="true">{initials}</span>
+                <span className="lx-user-text">
+                  <span className="lx-user-name">{userName}</span>
+                  <span className="lx-user-role">{role}</span>
+                </span>
+              </NavLink>
+            </div>
+          </header>
+
+          <div className="lx-scroll">
+            <main id="main-content" tabIndex={-1} className="lx-main">
+              {crumbs.length > 0 && (
+                <nav aria-label="Breadcrumb" className="lx-crumbs lx-main-crumbs">
+                  <ol>
+                    {crumbs.map((crumb, index) => (
+                      <li key={crumb.label} className={index === crumbs.length - 1 ? 'lx-crumb-parent' : undefined}>
+                        <NavLink to={crumb.to}>{crumb.label}</NavLink>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              )}
+              {dataError && (
+                <div role="alert" className="lx-shell-alert">
+                  <span><strong>Workspace data could not be loaded.</strong> {dataError}</span>
+                  <button type="button" onClick={refetch}>Try again</button>
+                </div>
+              )}
               <Outlet />
             </main>
           </div>
         </div>
       </div>
+      {searchOpen && <CommandPalette onClose={() => setSearchOpen(false)} groups={groups} />}
     </>
   );
 }

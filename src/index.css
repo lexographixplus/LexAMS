@@ -22,14 +22,18 @@
   --surface-card: var(--color-white);
   --surface-muted: var(--color-mist-100);
   --surface-inverse: var(--color-navy-900);
-  --text-primary: var(--color-navy-900);
+  --text-primary: var(--color-ink-900);
   --text-secondary: var(--color-ink-700);
   --text-tertiary: var(--color-ink-500);
   --text-on-primary: var(--color-white);
   --border-default: var(--color-border);
 
   --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-display: 'Merriweather', Georgia, 'Times New Roman', serif;
+  /* Workspace titles are set in Inter. The serifs are kept for brand moments:
+     --font-heading for wordmarks and public pages, --font-serif for certificate
+     artwork, which prints at fixed dimensions. */
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Merriweather', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'SF Mono', 'Consolas', monospace;
 

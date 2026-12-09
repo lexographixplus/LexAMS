@@ -45,19 +45,21 @@ export default function BillingPlan({ isAdmin, notify }) {
         if (active) setInvoices(data.invoices || []);
       }
     }).catch(() => {
-      if (active) notify('Could not load billing information.');
+      // The demo has no billing backend; its plan comes from the session.
+      if (active && !isDemo) notify('Could not load billing information.');
     }).finally(() => {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [notify]);
+  }, [notify, isDemo]);
 
-  const previewTrial = isDemo && isTrialingSubscription(accessBilling?.subscription)
-    ? accessBilling.subscription
-    : null;
-  const billing = previewTrial
-    ? { ...serverBilling, subscription: { ...serverBilling?.subscription, ...previewTrial } }
-    : serverBilling;
+  // The plan endpoint adds usage, limits and prices. The subscription itself
+  // comes from the same copy the rest of the app uses, so this page can never
+  // disagree with the sidebar; the server's copy wins only when it is fresher
+  // (a live workspace), and the demo always uses the session's.
+  const subscription = (isDemo ? accessBilling?.subscription : serverBilling?.subscription)
+    ?? accessBilling?.subscription ?? serverBilling?.subscription ?? null;
+  const billing = { ...serverBilling, subscription };
 
   const isPro = billing?.subscription?.plan === 'pro';
   const isTrialing = isTrialingSubscription(billing?.subscription);
@@ -65,7 +67,7 @@ export default function BillingPlan({ isAdmin, notify }) {
     ?? trialDaysRemaining(billing?.subscription?.trial_ends_at || billing?.subscription?.current_period_end);
   const entitlement = billing?.entitlements;
   const usage = billing?.usage;
-  let renewalLabel = '';
+  let renewalLabel = 'Free plan · no paid renewal is scheduled';
   if (billing?.subscription) {
     renewalLabel = isTrialing
       ? `Trial ends ${formatDate(billing.subscription.trial_ends_at || billing.subscription.current_period_end)} · ${trialDaysLabel(trialDays)}`

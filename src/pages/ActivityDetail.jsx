@@ -100,10 +100,12 @@ export default function ActivityDetail() {
     return pcts.length ? `${Math.round(pcts.reduce((sum, value) => sum + value, 0) / pcts.length)}%` : '—';
   })() : '—';
 
-  async function cycleAttendance(pid) {
+  // Set a status directly. Cycling through statuses on each click made one
+  // stray click silently change a record.
+  async function setAttendance(pid, status) {
     const rec = sessionAtt.find(a => a.participant_id === pid);
-    const nextStatus = !rec ? 'present' : rec.status === 'present' ? 'late' : rec.status === 'late' ? 'absent' : 'present';
-    await upsertAttendance(activity.id, pid, session, nextStatus);
+    if (rec?.status === status) return;
+    await upsertAttendance(activity.id, pid, session, status);
   }
 
   async function issueCert(pid) {
@@ -151,7 +153,6 @@ export default function ActivityDetail() {
 
   return (
     <div>
-      <button type="button" className="lx-back-link" onClick={() => navigate('/app/activities')}>&larr; All activities</button>
 
       <header className="lx-activity-head">
         <div className="lx-activity-head-top">
@@ -161,7 +162,7 @@ export default function ActivityDetail() {
               <span style={statusChip(activity.status)}>{activity.status}</span>
             </div>
             <p className="lx-activity-meta">
-              {activity.type} &middot; {fmtRange({ start: activity.start_date, end: activity.end_date })} &middot; {activity.venue} &middot; Organized by {activity.organizer} &middot; Facilitator: {activity.facilitator}
+              {activity.type} &middot; {fmtRange({ start: activity.start_date, end: activity.end_date })} &middot; {activity.venue} &middot; Organised by {activity.organizer} &middot; Facilitator: {activity.facilitator}
             </p>
           </div>
           <div className="lx-activity-actions">
@@ -276,10 +277,10 @@ export default function ActivityDetail() {
                   if (!participant) return null;
                   const rec = sessionAtt.find(item => item.participant_id === pid);
                   const state = rec ? rec.status : 'unmarked';
-                  return <tr key={pid}><td><strong>{participant.name}</strong></td><td>{participant.email}</td><td><button type="button" onClick={() => cycleAttendance(pid)} title="Click to change status" className="lx-activity-pill">{state === 'unmarked' ? 'Unmarked' : state}</button></td></tr>;
+                  return <tr key={pid}><td><strong>{participant.name}</strong></td><td>{participant.email}</td><td><div className="lx-att-choice" role="group" aria-label={`Attendance for ${participant.name}`}>{['present', 'late', 'absent'].map(option => <button key={option} type="button" aria-pressed={state === option} className={`lx-att-option ${option}${state === option ? ' active' : ''}`} onClick={() => setAttendance(pid, option)}>{option[0].toUpperCase() + option.slice(1)}</button>)}</div></td></tr>;
                 })}
               </ActivityTable>
-              <p className="lx-activity-legacy-note">Click a status to cycle Present → Late → Absent. The V2 check-in workspace above remains the primary operational attendance tool.</p>
+              {!isDemo && <p className="lx-activity-legacy-note">For day-to-day check-in, use the check-in panel above. Use this ledger to correct a session's record.</p>}
             </div>
           </details>
         </div>

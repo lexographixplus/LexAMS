@@ -182,8 +182,12 @@ export default async (request: Request) => {
   const isAdmin = ['owner', 'admin'].includes(tenant.role);
   const canMutate = ['owner', 'admin', 'programme_manager', 'facilitator', 'me_officer'].includes(tenant.role);
   if (body.operation !== 'select' && !canMutate) return json({ error: 'Read-only role' }, 403);
-  if (body.operation !== 'select' && table === 'certificates' && !['owner', 'admin'].includes(tenant.role)) {
-    return json({ error: 'Certificate changes require admin approval' }, 403);
+  // Certificates are publicly verifiable records. They are issued, numbered,
+  // revoked and reissued only through /api/mutate and /api/awards, which
+  // enforce entitlements, numbering and the audit trail. This generic path
+  // must never let anyone rewrite a number or issue date after the fact.
+  if (body.operation !== 'select' && table === 'certificates') {
+    return json({ error: 'Certificates can only be issued, revoked or reissued through the certificate workflow' }, 403);
   }
   if (body.operation !== 'select' && table === 'pending_approvals' && !isAdmin) {
     return json({ error: 'Admin permission required' }, 403);

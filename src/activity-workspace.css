@@ -153,7 +153,7 @@
   min-height: 38px; padding: 0 12px; border-radius: 9px; font-size: 12px;
   font-weight: 750; cursor: pointer;
 }
-.lexops-primary { border: 0; background: var(--color-gold-500); color: var(--color-navy-900); }
+.lexops-primary { border: 0; background: var(--color-navy-900); color: #FFFFFF; }
 .lexops-secondary { border: 1px solid var(--border-default); background: var(--surface-card); color: var(--color-navy-700); }
 .lexops-secondary:hover { border-color: var(--color-navy-700); }
 .lexops-icon { width: 38px; padding: 0; border: 1px solid var(--border-default); background: transparent; color: var(--color-navy-700); }
@@ -337,7 +337,7 @@
 .lexdaily-primary,
 .lexdaily-secondary,
 .lexdaily-icon { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 750; cursor: pointer; }
-.lexdaily-primary { border: 0; background: var(--color-gold-500); color: var(--color-navy-900); }
+.lexdaily-primary { border: 0; background: var(--color-navy-900); color: #FFFFFF; }
 .lexdaily-secondary { border: 1px solid var(--border-default); background: var(--surface-card); color: var(--color-navy-700); }
 .lexdaily-icon { width: 38px; padding: 0; border: 1px solid var(--border-default); background: transparent; color: var(--color-navy-700); }
 .lexdaily-linkbar { display: flex; align-items: center; gap: 9px; padding: 12px 20px; border-top: 1px solid var(--border-default); background: var(--surface-muted); }
@@ -407,3 +407,13 @@
   .lexdaily-no-print,
   .lexdaily-poster-close { display: none !important; }
 }
+
+/* Attendance ledger: three explicit choices per person instead of a status
+   that cycles on each click. */
+.lx-att-choice { display: inline-flex; gap: 0; border: 1px solid var(--border-default); border-radius: 8px; overflow: hidden; }
+.lx-att-option { min-height: 32px; padding: 0 11px; border: 0; border-left: 1px solid var(--border-default); background: var(--surface-card); color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.lx-att-option:first-child { border-left: 0; }
+.lx-att-option:hover { background: var(--surface-muted); color: var(--text-primary); }
+.lx-att-option.present.active { background: #E4F3E9; color: #18733B; }
+.lx-att-option.late.active { background: #FFF1C7; color: #765300; }
+.lx-att-option.absent.active { background: #F9E4E2; color: #9B2C2C; }
