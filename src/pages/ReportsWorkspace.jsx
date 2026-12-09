@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useData } from '../contexts/DataContext';
 import { fmtDate, fmtRange } from '../lib/format';
 import { downloadXlsx } from '../lib/xlsxExport';
@@ -6,7 +7,7 @@ import { isRecognitionCertificate, recognitionTitle } from '../../shared/recogni
 import {
   Activity, AlertTriangle, Award, BarChart3, CheckCircle2, ClipboardList,
   Download, FileSpreadsheet, Filter, GraduationCap, LockKeyhole, Printer,
-  RotateCcw, Sparkles, TrendingUp, Users,
+  BookOpenCheck, RotateCcw, TrendingUp, Users,
 } from 'lucide-react';
 
 const reportTypes = [
@@ -130,7 +131,7 @@ function escapeCsv(value) {
   return `"${String(value ?? '').replace(/"/g, '""')}"`;
 }
 
-export default function ReportsWorkspace() {
+export default function ReportsWorkspace({ notice = null } = {}) {
   const {
     activities, participants, registrations, attendance, certificates, surveys, assessments,
     loading, getAttendancePct, getActivity, getParticipant,
@@ -139,6 +140,7 @@ export default function ReportsWorkspace() {
   const [reportType, setReportType] = useState('portfolio');
   const [section, setSection] = useState('overview');
   const [filters, setFilters] = useState(emptyFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [billing, setBilling] = useState(null);
   const [billingLoaded, setBillingLoaded] = useState(false);
   const [advanced, setAdvanced] = useState(null);
@@ -414,6 +416,11 @@ export default function ReportsWorkspace() {
     return labels.length ? labels.join(' · ') : 'All available workspace records';
   }, [filters, activities, surveys, assessments, reportType]);
 
+  const activeFilterCount = ['activity', 'activityType', 'category', 'organization'].filter(key => filters[key] !== 'all').length
+    + (filters.from || filters.to ? 1 : 0)
+    + (reportType === 'surveys' && filters.survey !== 'all' ? 1 : 0)
+    + (reportType === 'assessments' && filters.assessment !== 'all' ? 1 : 0);
+
   const presentLike = scope.attendance.filter(row => row.status !== 'absent').length;
   const attendanceRate = pct(presentLike, scope.attendance.length);
   const uniqueSessions = new Set(scope.attendance.map(row => `${row.activity_id}:${row.session_label}`)).size;
@@ -491,29 +498,33 @@ export default function ReportsWorkspace() {
 
   return <div className="lex-reports-v2">
     <style>{`
-      .lex-reports-v2{display:grid;gap:20px}.lex-report-hero{position:relative;overflow:hidden;padding:28px;border:1px solid var(--border-default);border-radius:20px;background:linear-gradient(135deg,var(--surface-card),var(--surface-muted));box-shadow:var(--shadow-card)}.lex-report-hero:after{content:'';position:absolute;width:220px;height:220px;border-radius:50%;right:-80px;top:-105px;background:var(--color-navy-700);opacity:.055}.lex-report-eyebrow{display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-navy-700);font-weight:800}.lex-report-hero h2{font-family:var(--font-display);font-size:31px;line-height:1.1;color:var(--color-navy-900);margin:8px 0}.lex-report-hero p{font-size:13px;color:var(--text-secondary);max-width:780px;line-height:1.6}.lex-report-scope-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.lex-report-filter-summary{font-size:12px;color:var(--text-tertiary)}.lex-report-scope-pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-default);border-radius:999px;padding:5px 9px;background:var(--surface-card);font-size:12px;font-weight:800;color:var(--color-navy-800)}
-      .lex-report-tabs{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 4px}.lex-report-tab{min-width:154px;border:1px solid var(--border-default);background:var(--surface-card);border-radius:15px;padding:13px;text-align:left;color:var(--text-secondary);cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.lex-report-tab:hover{transform:translateY(-1px);box-shadow:var(--shadow-card)}.lex-report-tab.active{border-color:var(--color-navy-700);box-shadow:var(--shadow-card);color:var(--color-navy-900)}.lex-report-tab-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--surface-muted);color:var(--color-navy-700)}.lex-report-tab.active .lex-report-tab-icon{background:var(--color-navy-900);color:#fff}.lex-report-tab strong{display:block;font-size:13px;margin-top:8px}.lex-report-tab small{display:block;font-size:12px;line-height:1.45;margin-top:4px}
+      .lex-reports-v2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.lex-report-filter-summary{font-size:12px;color:var(--text-tertiary)}.lex-report-scope-pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-default);border-radius:999px;padding:5px 9px;background:var(--surface-card);font-size:12px;font-weight:800;color:var(--color-navy-800)}
+      .lex-report-tabs{display:flex;gap:4px;overflow-x:auto;padding:4px;border:1px solid var(--border-default);border-radius:12px;background:var(--surface-card);width:max-content;max-width:100%}.lex-report-tab{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;border:0;background:transparent;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer}.lex-report-tab:hover{background:var(--surface-muted);color:var(--text-primary)}.lex-report-tab.active{background:var(--color-navy-900);color:#fff}.lex-report-type-desc{margin:-4px 0 0;font-size:13px;line-height:1.5;color:var(--text-secondary)}.lex-report-type-desc span{color:var(--text-tertiary)}.lex-report-filters summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:var(--text-primary)}.lex-report-filters summary::-webkit-details-marker{display:none}.lex-report-filters summary small{font-weight:500;color:var(--text-secondary);margin-left:6px}.lex-report-filters[open] summary{margin-bottom:13px}
       .lex-report-filters{border:1px solid var(--border-default);border-radius:17px;background:var(--surface-card);padding:17px}.lex-report-filter-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.lex-report-filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.lex-report-filter-field{display:grid;gap:6px}.lex-report-filter-field>span{font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:800;color:var(--text-tertiary)}.lex-report-filter-field select,.lex-report-filter-field input{width:100%;padding:10px 11px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface-card);font-size:12px;color:var(--text-primary);outline:none}.lex-report-filter-field select:focus,.lex-report-filter-field input:focus{border-color:var(--color-navy-700);box-shadow:0 0 0 3px rgba(34,67,103,.08)}
       .lex-report-section-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border-default);border-radius:14px;padding:9px;background:var(--surface-card)}.lex-report-section-buttons{display:flex;gap:6px}.lex-report-section-buttons button{border:0;background:transparent;padding:8px 13px;border-radius:9px;font-size:12px;font-weight:700;color:var(--text-secondary)}.lex-report-section-buttons button.active{background:var(--color-navy-900);color:#fff}.lex-report-actions{display:flex;gap:7px;flex-wrap:wrap}.lex-report-actions button{display:flex;align-items:center;gap:6px;border:1px solid var(--border-default);border-radius:9px;padding:8px 11px;background:var(--surface-card);font-size:12px;font-weight:700;color:var(--color-navy-800)}.lex-report-actions button.primary{background:var(--color-navy-900);color:#fff;border-color:var(--color-navy-900)}.lex-report-actions button:disabled{opacity:.45;cursor:not-allowed}
       .lex-report-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.lex-report-metric{position:relative;overflow:hidden;border:1px solid var(--border-default);border-radius:16px;background:var(--surface-card);padding:18px}.lex-report-metric-mark{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--color-navy-700);opacity:.7}.lex-report-metric span{font-size:12px;text-transform:uppercase;letter-spacing:.075em;color:var(--text-tertiary);font-weight:800}.lex-report-metric strong{display:block;font-family:var(--font-display);font-size:28px;color:var(--color-navy-900);margin-top:7px}.lex-report-metric small{display:block;font-size:12px;color:var(--text-tertiary);margin-top:5px}
       .lex-report-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.lex-report-chart{border:1px solid var(--border-default);border-radius:17px;background:var(--surface-card);padding:19px;box-shadow:0 1px 0 rgba(20,36,54,.02)}.lex-report-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}.lex-report-chart-head>span{flex:none;border:1px solid var(--border-default);border-radius:999px;background:var(--surface-muted);padding:4px 8px;font-size:12px;font-weight:800;color:var(--text-tertiary)}.lex-report-chart-title{font-size:14px;font-weight:850;color:var(--color-navy-900)}.lex-report-chart-head p{font-size:12px;color:var(--text-tertiary);margin:5px 0 0;line-height:1.45}.lex-report-bars{display:grid;gap:12px}.lex-report-bar-label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}.lex-report-rank{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:var(--surface-muted);font-size:12px;font-weight:850;color:var(--text-tertiary)}.lex-report-bar-label>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lex-report-bar-label strong{font-size:12px;color:var(--color-navy-900);background:var(--surface-muted);border-radius:7px;padding:3px 6px}.lex-report-track{height:9px;border-radius:999px;background:var(--surface-muted);overflow:hidden}.lex-report-track.tall{height:12px}.lex-report-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--color-navy-900),var(--color-navy-700));transition:width .28s ease}.lex-report-compare-bars{display:grid;gap:18px}.lex-report-compare-bars>div>div:first-child{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:12px;color:var(--text-secondary)}.lex-report-compare-bars strong{color:var(--color-navy-900)}
       .lex-report-table-card{border:1px solid var(--border-default);border-radius:17px;background:var(--surface-card);overflow:hidden}.lex-report-table-scroll{overflow-x:auto}.lex-report-table-head,.lex-report-table-row{display:grid;gap:12px;padding:12px 18px}.lex-report-table-head{font-size:12px;text-transform:uppercase;letter-spacing:.07em;font-weight:800;color:var(--text-tertiary);background:var(--surface-muted)}.lex-report-table-row{font-size:12px;color:var(--text-secondary);border-top:1px solid var(--border-default)}.lex-report-table-row:hover{background:var(--surface-muted)}
       .lex-report-notices{display:grid;gap:8px}.lex-report-notices>div{display:flex;gap:9px;padding:11px 13px;border-radius:11px;font-size:12px;line-height:1.5}.lex-report-notices.info>div{background:#EFF7F2;color:#245C3B}.lex-report-notices.warning>div{background:#FFF7E6;color:#725116}.lex-report-notices p{margin:0}.lex-report-empty{font-size:12px;color:var(--text-tertiary);padding:20px 0}.lex-report-empty.large{padding:44px 20px;text-align:center}.lex-report-pro-lock{border:1px solid var(--border-default);border-radius:17px;background:linear-gradient(135deg,var(--surface-card),var(--surface-muted));padding:28px;text-align:center}.lex-report-pro-lock svg{color:var(--color-gold-600)}.lex-report-pro-lock h3{font-family:var(--font-display);font-size:21px;color:var(--color-navy-900);margin:10px 0 5px}.lex-report-pro-lock p{font-size:12px;color:var(--text-secondary);max-width:560px;margin:0 auto;line-height:1.6}.lex-report-question-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.lex-report-question{border:1px solid var(--border-default);border-radius:15px;background:var(--surface-card);padding:16px}.lex-report-question h4{font-size:13px;color:var(--color-navy-900);margin:0}.lex-report-question p{font-size:12px;color:var(--text-tertiary);margin:5px 0 10px}.lex-report-question .mini{font-size:12px;color:var(--text-secondary);display:flex;gap:14px;flex-wrap:wrap}
-      @media(max-width:950px){.lex-report-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lex-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.lex-report-chart-grid,.lex-report-question-grid,.lex-report-filter-grid,.lex-report-metrics{grid-template-columns:1fr}.lex-report-hero{padding:21px}.lex-report-hero h2{font-size:26px}.lex-report-section-nav{align-items:stretch}.lex-report-actions{width:100%}.lex-report-actions button{flex:1;justify-content:center}.lex-report-section-buttons{width:100%}.lex-report-section-buttons button{flex:1}}
+      @media(max-width:950px){.lex-report-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lex-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.lex-report-chart-grid,.lex-report-question-grid,.lex-report-filter-grid,.lex-report-metrics{grid-template-columns:1fr}.lex-report-section-nav{align-items:stretch}.lex-report-actions{width:100%}.lex-report-actions button{flex:1;justify-content:center}.lex-report-section-buttons{width:100%}.lex-report-section-buttons button{flex:1}}
       @media print{.lex-report-tabs,.lex-report-filters,.lex-report-section-buttons,.lex-report-actions{display:none!important}.lex-report-section-nav{border:0;padding:0}.lex-reports-v2{gap:14px}.lex-report-chart,.lex-report-metric,.lex-report-table-card{break-inside:avoid;box-shadow:none}}
     `}</style>
 
-    <section className="lex-report-hero">
-      <div className="lex-report-eyebrow"><Sparkles size={13} /> Programme intelligence</div>
-      <h1>Reports, analysis and visualisation</h1>
-      <p>Review programme performance inside LexAMS, move between report types and sections, apply filters to the live analysis, and export exactly the evidence represented by the current view.</p>
-      <div className="lex-report-scope-row"><span className="lex-report-scope-pill">{currentReport.title}</span><span className="lex-report-scope-pill">{titleCase(section)}</span><span className="lex-report-filter-summary">Current scope: {filterSummary}</span></div>
-    </section>
+    <header className="lx-page-head">
+      <div>
+        <h1>Reports</h1>
+        <p>Programme performance from your live records. Pick a report, narrow it with filters, and export exactly what you see.</p>
+      </div>
+      <div className="lx-page-actions">
+        <Link to="/app/activities" className="lx-btn lx-btn-secondary" title="Narrative reports are written inside each activity, on its Report tab"><BookOpenCheck size={16} aria-hidden="true" /> Write an activity report</Link>
+      </div>
+    </header>
+    {notice}
+    <nav className="lex-report-tabs" aria-label="Report types">{reportTypes.map(({ key, icon: Icon, title, desc }) => <button type="button" title={desc} aria-pressed={reportType === key} className={`lex-report-tab ${reportType === key ? 'active' : ''}`} key={key} onClick={() => { setReportType(key); setSection('overview'); }}><Icon size={15} aria-hidden="true" />{title}</button>)}</nav>
+    <p className="lex-report-type-desc">{currentReport.desc} <span>Showing: {filterSummary}</span></p>
 
-    <nav className="lex-report-tabs" aria-label="Report types">{reportTypes.map(({ key, icon: Icon, title, desc }) => <button className={`lex-report-tab ${reportType === key ? 'active' : ''}`} key={key} onClick={() => { setReportType(key); setSection('overview'); }}><span className="lex-report-tab-icon"><Icon size={17} /></span><strong>{title}</strong><small>{desc}</small></button>)}</nav>
-
-    <section className="lex-report-filters">
-      <div className="lex-report-filter-head"><div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 800 }}><Filter size={15} /> Refine report</div><button onClick={resetFilters} style={{ display: 'flex', gap: 5, alignItems: 'center', border: 0, background: 'transparent', fontSize: 12, color: 'var(--color-navy-700)' }}><RotateCcw size={13} /> Reset</button></div>
+    <details className="lex-report-filters" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
+      <summary><span style={{ display: 'flex', alignItems: 'center', gap: 7 }}><Filter size={15} aria-hidden="true" /> Filters<small>{activeFilterCount ? `${activeFilterCount} applied` : 'None applied'}</small></span>{activeFilterCount > 0 && <button type="button" onClick={event => { event.preventDefault(); resetFilters(); }} style={{ display: 'flex', gap: 5, alignItems: 'center', border: 0, background: 'transparent', fontSize: 12, fontWeight: 700, color: 'var(--color-navy-700)' }}><RotateCcw size={13} aria-hidden="true" /> Reset</button>}</summary>
       <div className="lex-report-filter-grid">
         <FilterField label="Activity"><select value={filters.activity} onChange={e => updateFilter('activity', e.target.value)}><option value="all">All activities</option>{activities.map(item => <option key={item.id} value={String(item.id)}>{item.title}</option>)}</select></FilterField>
         <FilterField label="Activity type"><select value={filters.activityType} onChange={e => updateFilter('activityType', e.target.value)}><option value="all">All activity types</option>{activityTypes.map(item => <option key={item} value={item}>{item}</option>)}</select></FilterField>
@@ -524,7 +535,7 @@ export default function ReportsWorkspace() {
         {reportType === 'surveys' && <FilterField label="Survey"><select value={filters.survey} onChange={e => updateFilter('survey', e.target.value)}><option value="all">All surveys</option>{surveys.map(item => <option key={item.id} value={String(item.id)}>{item.title}</option>)}</select></FilterField>}
         {reportType === 'assessments' && <FilterField label="Assessment"><select value={filters.assessment} onChange={e => updateFilter('assessment', e.target.value)}><option value="all">All assessments</option>{assessments.map(item => <option key={item.id} value={String(item.id)}>{item.title}</option>)}</select></FilterField>}
       </div>
-    </section>
+    </details>
 
     <div className="lex-report-section-nav">
       <div className="lex-report-section-buttons">{sections.map(item => <button className={section === item.key ? 'active' : ''} key={item.key} onClick={() => setSection(item.key)}>{item.label}</button>)}</div>

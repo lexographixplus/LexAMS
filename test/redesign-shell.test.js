@@ -63,3 +63,20 @@ test('workspace titles use Inter while certificates and wordmarks keep a serif',
   const shell = await source('src/shell.css');
   assert.match(shell, /\.lx-side-wordmark \{\n  font-family: var\(--font-heading\)/);
 });
+
+test('reports open on the report itself, not a hero and tile wall', async () => {
+  const reports = await source('src/pages/ReportsWorkspace.jsx');
+  assert.doesNotMatch(reports, /lex-report-hero|Programme intelligence/);
+  assert.match(reports, /<h1>Reports<\/h1>/);
+  assert.match(reports, /<details className="lex-report-filters"/);
+  const wrapper = await source('src/pages/Reports.jsx');
+  assert.doesNotMatch(wrapper, /Need a narrative activity report/);
+});
+
+test('certificates lead with completion certificates and keep awards one tab away', async () => {
+  const page = await source('src/pages/Certificates.jsx');
+  assert.match(page, /<h1>Certificates<\/h1>/);
+  assert.match(page, /\{tab === 'awards' && <AwardsRecognitionPanel embedded \/>\}/);
+  // An activity's "Give award" link must still open the awards tab.
+  assert.match(page, /award\(Activity\|Participant\)=/);
+});
