@@ -65,22 +65,22 @@ export default function CertificatePublic() {
           {inactive && <div style={{ position: 'absolute', inset: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', pointerEvents: 'none', zIndex: 3 }}><div style={{ transform: 'rotate(-24deg)', fontSize: 56, fontWeight: 900, letterSpacing: '.12em', color: 'rgba(155,44,44,.18)', textTransform: 'uppercase' }}>{certificate.status}</div></div>}
           <div className="certificate-public-content" style={{ border: '1px solid #FAB72D', padding: '42px 34px', textAlign: 'center', position: 'relative', zIndex: 1 }}>
             {certificate.organization_logo && <img src={certificate.organization_logo} alt="" style={{ maxHeight: 60, maxWidth: 180, objectFit: 'contain', marginBottom: 12 }} />}
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: '#002B54' }}>{certificate.organization_name}</div>
+            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: '#002B54' }}>{certificate.organization_name}</div>
             <div style={{ marginTop: 14, textTransform: 'uppercase', letterSpacing: '.16em', fontSize: 12, color: '#0E4C8F' }}>{isAward ? (certificate.award_category || 'Certificate of Recognition') : type}</div>
-            {isAward && <div style={{ marginTop: 12, fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 800, color: '#002B54' }}>{type}</div>}
+            {isAward && <div style={{ marginTop: 12, fontFamily: 'var(--font-serif)', fontSize: 28, fontWeight: 800, color: '#002B54' }}>{type}</div>}
             <div style={{ marginTop: isAward ? 20 : 28, color: '#687587', fontSize: 14 }}>{isAward || appreciation ? 'This certificate is proudly presented to' : 'This is to certify that'}</div>
-            <div style={{ display: 'inline-block', marginTop: 10, padding: '0 24px 10px', borderBottom: '1px solid #FAB72D', fontFamily: 'var(--font-display)', fontSize: 36, fontWeight: 700, color: '#002B54' }}>{certificate.participant_name}</div>
+            <div style={{ display: 'inline-block', marginTop: 10, padding: '0 24px 10px', borderBottom: '1px solid #FAB72D', fontFamily: 'var(--font-serif)', fontSize: 36, fontWeight: 700, color: '#002B54' }}>{certificate.participant_name}</div>
 
             {isAward ? (
               <>
                 <div style={{ maxWidth: 670, margin: '18px auto 0', color: '#687587', fontSize: 14, lineHeight: 1.65 }}>{certificate.citation || 'In recognition of outstanding achievement, participation and commitment.'}</div>
-                {activityLine && <div style={{ marginTop: 13, fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700, color: '#002B54' }}>{activityLine}</div>}
+                {activityLine && <div style={{ marginTop: 13, fontFamily: 'var(--font-serif)', fontSize: 20, fontWeight: 700, color: '#002B54' }}>{activityLine}</div>}
                 {detailsLine && <div style={{ marginTop: 7, color: '#687587', fontSize: 13 }}>{detailsLine}</div>}
               </>
             ) : (
               <>
                 <div style={{ marginTop: 16, color: '#687587', fontSize: 14 }}>{appreciation ? 'in appreciation for participation in' : 'has successfully completed'}</div>
-                <div style={{ marginTop: 8, fontFamily: 'var(--font-display)', fontSize: 23, fontWeight: 700, color: '#002B54' }}>{certificate.activity_title}</div>
+                <div style={{ marginTop: 8, fontFamily: 'var(--font-serif)', fontSize: 23, fontWeight: 700, color: '#002B54' }}>{certificate.activity_title}</div>
                 <div style={{ marginTop: 8, color: '#687587', fontSize: 13 }}>{detailsLine}</div>
               </>
             )}

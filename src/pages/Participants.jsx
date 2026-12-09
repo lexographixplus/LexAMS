@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
 import { initials as getInitials, fmtRange } from '../lib/format';
@@ -25,7 +26,9 @@ export default function Participants() {
   const { activities, participants, registrations, certificates, loading, addParticipant, updateParticipant, deleteParticipant, addRegistration, getAttendancePct, isAdmin } = useData();
   const { profile } = useAuth();
   const previewReadOnly = isReportingPreviewDemo();
-  const [q, setQ] = useState('');
+  const location = useLocation();
+  // Workspace search can open this screen already filtered to one person.
+  const [q, setQ] = useState(() => location.state?.search || '');
   const [catF, setCatF] = useState('all');
   const [sort, setSort] = useState({ key: 'name', direction: 'asc' });
   const [page, setPage] = useState(1);

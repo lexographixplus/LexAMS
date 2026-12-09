@@ -65,7 +65,7 @@
 }
 
 .lx-splash-mark {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-navy-900);
@@ -100,7 +100,7 @@
 }
 
 .lx-message-brand {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-navy-900);
