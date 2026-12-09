@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, BookOpenText, CalendarDays, CheckCircle2, ClipboardList, LayoutDashboard, LockKeyhole, RefreshCw, Sparkles, Users, WalletCards } from 'lucide-react';
-import { calculateBudgetSummary, calculateJournalSummary, calculatePlanningSummary } from '../../../shared/planning.js';
+import { calculateBudgetSummary, calculateJournalSummary, calculatePlanningSummary, isActivityClosed } from '../../../shared/planning.js';
 import { isReportingPreviewDemo } from '../../lib/reportPreviewDemo';
 import { getPlanningPreview } from '../../lib/planningPreviewDemo';
 import PlanningTasks from './PlanningTasks';
@@ -45,6 +45,7 @@ function PlanSummary({ data, summary, budgetSummary, journalSummary, onOpen }) {
   const draftSessions = data.sessions.filter(session => session.planning_status === 'draft');
   const nextTasks = data.tasks.filter(task => task.status !== 'done').sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))).slice(0, 4);
   const currency = data.activity.budget_currency || 'GMD';
+  const closed = isActivityClosed(data.activity);
   const latestUpdate = journalSummary.latestEntry;
   return <div className="planning-summary-grid">
     <section className="planning-card planning-readiness-card">
@@ -59,7 +60,9 @@ function PlanSummary({ data, summary, budgetSummary, journalSummary, onOpen }) {
     <section className="planning-card">
       <div className="planning-card-heading"><div><span className="planning-kicker">Needs attention</span><h4>Planning checks</h4></div><AlertTriangle size={20}/></div>
       <div className="planning-attention-list">
-        <button onClick={() => onOpen('tasks')}><span className={overdue.length ? 'attention-dot danger' : 'attention-dot good'}/><span><strong>{overdue.length} overdue task{overdue.length === 1 ? '' : 's'}</strong><small>{overdue.length ? 'Review deadlines and ownership.' : 'No task deadlines are overdue.'}</small></span></button>
+        {closed
+          ? <button onClick={() => onOpen('tasks')}><span className={overdue.length ? 'attention-dot warning' : 'attention-dot good'}/><span><strong>{overdue.length} task{overdue.length === 1 ? '' : 's'} left open</strong><small>{overdue.length ? 'The activity has ended. Mark them done or remove them for a clean record.' : 'Every task was closed.'}</small></span></button>
+          : <button onClick={() => onOpen('tasks')}><span className={overdue.length ? 'attention-dot danger' : 'attention-dot good'}/><span><strong>{overdue.length} overdue task{overdue.length === 1 ? '' : 's'}</strong><small>{overdue.length ? 'Review deadlines and ownership.' : 'No task deadlines are overdue.'}</small></span></button>}
         <button onClick={() => onOpen('sessions')}><span className={unassigned.length ? 'attention-dot warning' : 'attention-dot good'}/><span><strong>{unassigned.length} unassigned session{unassigned.length === 1 ? '' : 's'}</strong><small>{unassigned.length ? 'Add at least one facilitator.' : 'Every session has facilitator cover.'}</small></span></button>
         <button onClick={() => onOpen('sessions')}><span className={draftSessions.length ? 'attention-dot warning' : 'attention-dot good'}/><span><strong>{draftSessions.length} draft session{draftSessions.length === 1 ? '' : 's'}</strong><small>{draftSessions.length ? 'Complete the remaining session plans.' : 'All session plans are ready or delivered.'}</small></span></button>
         <button onClick={() => onOpen('journal')}><span className={journalSummary.openFollowUps ? 'attention-dot warning' : 'attention-dot good'}/><span><strong>{journalSummary.openFollowUps} open follow-up{journalSummary.openFollowUps === 1 ? '' : 's'}</strong><small>{journalSummary.openFollowUps ? 'Review actions recorded during implementation.' : 'No journal follow-ups are outstanding.'}</small></span></button>
@@ -127,20 +130,21 @@ export default function ActivityPlanningWorkspace({ activity }) {
   const summary = useMemo(() => calculatePlanningSummary(data || {}), [data]);
   const budgetSummary = useMemo(() => calculateBudgetSummary(data?.budgetItems || []), [data?.budgetItems]);
   const journalSummary = useMemo(() => calculateJournalSummary(data?.journalEntries || []), [data?.journalEntries]);
+  const activityClosed = isActivityClosed(data?.activity);
   if (loading) return <section className="planning-shell planning-loading">Loading the activity plan…</section>;
   if (!data) return <section className="planning-shell"><div className="planning-message error">{error || 'Planning is unavailable.'}<button onClick={() => load()}><RefreshCw size={14}/>Try again</button></div></section>;
 
   return <section className="planning-shell">
     <header className="planning-hero">
-      <div><span className="planning-kicker">Training operations</span><h3>Plan, deliver and document in one place</h3><p>Keep tasks, weekly sessions, facilitators, budget and implementation evidence connected to this activity.</p></div>
-      <div className="planning-hero-progress"><strong>{summary.planningProgressPercent}%</strong><span>planning readiness</span></div>
+      <div><h3>Activity plan</h3><p>Tasks, sessions, facilitators, budget and the implementation journal for this activity.</p></div>
+      <div className="planning-hero-progress"><strong>{summary.planningProgressPercent}%</strong><span>{activityClosed ? 'final readiness' : 'ready'}</span></div>
     </header>
-    {preview && <div className="planning-message neutral">Preview data is synthetic and read-only. It demonstrates the complete planning experience without changing production records.</div>}
+    {preview && <div className="planning-message neutral">Demo preview: planning records are read-only.</div>}
     {data.commercial?.plan === 'free' && <div className="planning-message neutral planning-commercial-note"><LockKeyhole size={17}/><span><strong>Free planning is fully available.</strong> Add tasks, sessions, weekly schedules, budgets and journal updates manually. Upgrade when you need bulk session and facilitator CSV import.</span><button onClick={() => navigate('/app/checkout?feature=session-import')}>View Pro</button></div>}
     {error && <div className="planning-message error">{error}</div>}
     {notice && <div className="planning-message success">{notice}</div>}
     <div className="planning-metrics planning-metrics-four">
-      <Metric label="Tasks complete" value={`${summary.completedTasks}/${summary.totalTasks}`} detail={`${summary.overdueTasks} overdue`} tone={summary.overdueTasks ? 'danger' : 'navy'}/>
+      <Metric label="Tasks complete" value={`${summary.completedTasks}/${summary.totalTasks}`} detail={activityClosed ? `${summary.totalTasks - summary.completedTasks} left open` : `${summary.overdueTasks} overdue`} tone={!activityClosed && summary.overdueTasks ? 'danger' : 'navy'}/>
       <Metric label="Sessions ready" value={`${summary.readySessions}/${summary.totalSessions}`} detail={`${data.sessions.filter(session => session.planning_status === 'draft').length} still in draft`} tone="gold"/>
       <Metric label="Budget used" value={budgetSummary.usedPercent === null ? '—' : `${budgetSummary.usedPercent}%`} detail={budgetSummary.itemCount ? `${formatMoney(budgetSummary.actual, data.activity.budget_currency || 'GMD')} spent` : 'No budget items'} tone={budgetSummary.variance < 0 ? 'danger' : 'green'}/>
       <Metric label="Journal updates" value={journalSummary.entryCount} detail={`${journalSummary.openFollowUps} open follow-up${journalSummary.openFollowUps === 1 ? '' : 's'}`} tone={journalSummary.openFollowUps ? 'warning' : 'navy'}/>

@@ -553,3 +553,49 @@
   .planning-journal-entry { grid-template-columns: 14px minmax(0,1fr); gap: 4px; }
   .planning-journal-card > footer { align-items: flex-start; flex-direction: column; }
 }
+
+/* Redesign stage 3: the activity page already has a header and tabs, so the
+   plan's own header is one slim line and its sections use quieter underline
+   tabs, which read as a second level rather than a copy of the first. */
+.planning-shell .planning-hero {
+  align-items: flex-end;
+  gap: 20px;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--border-default);
+  border-radius: 0;
+  background: none;
+}
+.planning-shell .planning-hero h3 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.planning-shell .planning-hero p { margin-top: 4px; }
+.planning-shell .planning-hero-progress { min-width: 0; padding-left: 0; border-left: 0; }
+.planning-shell .planning-hero-progress strong { display: inline; font-size: 20px; }
+.planning-shell .planning-hero-progress span { margin-left: 6px; }
+
+.planning-shell .planning-tabs {
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-default);
+  border-radius: 0;
+  background: none;
+}
+.planning-shell .planning-tabs button {
+  min-height: 40px;
+  padding: 0 2px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.planning-shell .planning-tabs button:hover { color: var(--text-primary); }
+.planning-shell .planning-tabs button.active {
+  background: none;
+  color: var(--planning-navy);
+  border-bottom-color: var(--planning-navy);
+}
+
+@media (max-width: 680px) {
+  .planning-shell .planning-hero { flex-direction: row; align-items: flex-end; padding: 0 0 12px; }
+  .planning-shell .planning-hero-progress { width: auto; padding: 0; border-top: 0; text-align: right; }
+}

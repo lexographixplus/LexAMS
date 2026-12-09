@@ -63,3 +63,20 @@ test('workspace titles use Inter while certificates and wordmarks keep a serif',
   const shell = await source('src/shell.css');
   assert.match(shell, /\.lx-side-wordmark \{\n  font-family: var\(--font-heading\)/);
 });
+
+test('a finished activity lists unfinished tasks as left open, not overdue', async () => {
+  const { isActivityClosed } = await import('../shared/planning.js');
+  assert.equal(isActivityClosed({ status: 'Completed' }), true);
+  assert.equal(isActivityClosed({ status: 'Ongoing' }), false);
+  assert.equal(isActivityClosed({}), false);
+  const pulse = await source('src/components/planning/ActivityOperationalPulse.jsx');
+  assert.match(pulse, /isActivityClosed\(activity\)[\s\S]*left open/);
+});
+
+test('activity Planning and Report tabs open with a slim header', async () => {
+  const planning = await source('src/components/planning/ActivityPlanningWorkspace.jsx');
+  const report = await source('src/components/reporting/ActivityReportWorkspace.jsx');
+  assert.match(planning, /<h3>Activity plan<\/h3>/);
+  assert.match(report, /<h3>Activity report<\/h3>/);
+  assert.doesNotMatch(planning + report, /Plan, deliver and document in one place|Build the report while the activity happens/);
+});

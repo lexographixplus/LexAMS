@@ -38,3 +38,12 @@
   html.activity-report-printing .activity-report-document-footer{padding:5mm 3mm}
   html.activity-report-printing .activity-report-source-metrics>div,html.activity-report-printing .activity-report-source-bar>div:last-child,html.activity-report-printing .activity-report-document-section>header>span{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* Redesign stage 3: a slim header under the activity's own tabs. */
+.activity-report-workspace .activity-report-hero{align-items:flex-end;gap:20px;padding:0 0 14px;border:0;border-bottom:1px solid var(--border-default);border-radius:0;background:none;box-shadow:none}
+.activity-report-workspace .activity-report-hero h3{margin:0;font-size:18px}
+.activity-report-workspace .activity-report-hero p{margin-top:4px;font-size:13px}
+.activity-report-workspace .activity-report-progress{min-width:120px;padding-left:0;border-left:0;text-align:right}
+.activity-report-workspace .activity-report-progress strong{display:inline;font-size:20px}
+.activity-report-workspace .activity-report-progress span{display:inline;margin-left:6px}
+@media(max-width:680px){.activity-report-workspace .activity-report-hero{flex-direction:column;align-items:stretch;padding:0 0 12px}.activity-report-workspace .activity-report-progress{text-align:left}}

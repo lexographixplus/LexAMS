@@ -151,7 +151,6 @@ export default function ActivityDetail() {
 
   return (
     <div>
-      <button type="button" className="lx-back-link" onClick={() => navigate('/app/activities')}>&larr; All activities</button>
 
       <header className="lx-activity-head">
         <div className="lx-activity-head-top">
