@@ -88,12 +88,12 @@ export default function CertificatePreview({ cert, participant, activity, orgNam
           <div className="certificate-preview-sheet" style={{ background: '#FFFFFF', border: '2.5px solid var(--color-navy-900)', borderRadius: 4, boxShadow: 'var(--shadow-raised)', width: CERTIFICATE_WIDTH, height: CERTIFICATE_HEIGHT, maxWidth: 'none', padding: 10, transform: `scale(${previewScale})`, transformOrigin: 'top left' }}>
             <div className="certificate-preview-content" style={{ border: '1px solid var(--color-gold-500)', height: '100%', padding: '38px 56px 30px', textAlign: 'center', fontFamily: 'var(--font-body)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             {logoUrl && <img src={logoUrl} alt="Logo" style={{ maxHeight: 60, maxWidth: 180, objectFit: 'contain', marginBottom: 12 }} />}
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700, color: 'var(--color-navy-900)' }}>{orgName || 'Organization'}</div>
+            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 20, fontWeight: 700, color: 'var(--color-navy-900)' }}>{orgName || 'Organization'}</div>
             <div style={{ fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--color-navy-700)', marginTop: 14 }}><span style={{ color: 'var(--color-gold-500)' }}>{'\u25CF'}</span>&nbsp;&nbsp;{certificateLabel}&nbsp;&nbsp;<span style={{ color: 'var(--color-gold-500)' }}>{'\u25CF'}</span></div>
             <div style={{ fontSize: 13, color: 'var(--color-ink-700)', marginTop: 24 }}>{presentedLine}</div>
-            <div className="certificate-preview-recipient" style={{ display: 'inline-block', fontFamily: 'var(--font-display)', fontSize: 38, fontWeight: 700, color: 'var(--color-navy-900)', marginTop: 10, padding: '0 24px 10px', borderBottom: '1px solid var(--color-gold-500)' }}>{participant?.name || cert.recipient_name || ''}</div>
+            <div className="certificate-preview-recipient" style={{ display: 'inline-block', fontFamily: 'var(--font-serif)', fontSize: 38, fontWeight: 700, color: 'var(--color-navy-900)', marginTop: 10, padding: '0 24px 10px', borderBottom: '1px solid var(--color-gold-500)' }}>{participant?.name || cert.recipient_name || ''}</div>
             <div style={{ fontSize: 13, color: 'var(--color-ink-700)', marginTop: 16 }}>{achievementLine}</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--color-navy-900)', marginTop: 8 }}>{mainTitle}</div>
+            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: 'var(--color-navy-900)', marginTop: 8 }}>{mainTitle}</div>
             <div style={{ fontSize: 13, color: 'var(--color-ink-700)', marginTop: 8, maxWidth: 680, marginInline: 'auto' }}>{contextLine || [fmtRange(activityForDisplay), activity?.venue || metadata.activity_venue || ''].filter(Boolean).join(' · ')}</div>
 
             {signatories.length > 0 ? (
