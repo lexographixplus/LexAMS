@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { apiClient } from '../lib/api';
 import { useData } from '../contexts/DataContext';
+import { useSurveyResponseCounts } from '../lib/responseCounts';
 import { fmtDate } from '../lib/format';
 import { Plus, Link as LinkIcon, Eye, Trash2, Copy } from 'lucide-react';
 
@@ -18,6 +19,8 @@ export default function Surveys() {
   const [responses, setResponses] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [toast, setToast] = useState(null);
+  const [activityFilter, setActivityFilter] = useState('all');
+  const responseCounts = useSurveyResponseCounts();
 
   // Create form
   const [form, setForm] = useState({
@@ -121,6 +124,9 @@ export default function Surveys() {
     background: 'var(--surface-card)', outline: 'none', color: 'var(--text-primary)',
   };
 
+  const visibleSurveys = surveys.filter(s => activityFilter === 'all'
+    || (activityFilter === 'none' ? !s.activity_id : String(s.activity_id) === activityFilter));
+
   // ---- LIST VIEW ----
   if (view === 'list') return (
     <div>
@@ -139,6 +145,16 @@ export default function Surveys() {
         }}><Plus size={16} /> New survey</button>
       </div>
 
+      {surveys.length > 0 && <div className="lx-list-toolbar">
+        <label className="lx-visually-hidden" htmlFor="survey-activity-filter">Filter by activity</label>
+        <select id="survey-activity-filter" className="lx-field" value={activityFilter} onChange={e => setActivityFilter(e.target.value)}>
+          <option value="all">All activities</option>
+          <option value="none">Not linked to an activity</option>
+          {activities.map(act => <option key={act.id} value={String(act.id)}>{act.title}</option>)}
+        </select>
+        <span>{visibleSurveys.length} of {surveys.length}</span>
+      </div>}
+
       {surveys.length === 0 ? (
         <div style={{
           background: 'var(--surface-card)', border: '1px solid var(--border-default)',
@@ -147,10 +163,10 @@ export default function Surveys() {
         }}>No surveys yet. Create one to start collecting feedback.</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 22 }}>
-          {surveys.map(s => {
+          {visibleSurveys.map(s => {
             const act = activities.find(a => a.id === s.activity_id);
             return (
-              <div key={s.id} style={{
+              <div className="lx-list-row" key={s.id} style={{
                 background: 'var(--surface-card)', border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)',
                 padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -167,6 +183,7 @@ export default function Surveys() {
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                     {act ? act.title : 'No activity linked'} &middot; Created {fmtDate(s.created_at?.slice(0, 10))}
+                    {responseCounts && <> &middot; <strong className="lx-list-count">{responseCounts.get(s.id) || 0} response{responseCounts.get(s.id) === 1 ? '' : 's'}</strong></>}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

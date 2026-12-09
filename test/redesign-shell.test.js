@@ -97,3 +97,24 @@ test('certificates lead with completion certificates and keep awards one tab awa
   // An activity's "Give award" link must still open the awards tab.
   assert.match(page, /award\(Activity\|Participant\)=/);
 });
+
+test('survey and assessment lists count responses per item', async () => {
+  const { summariseSurveyResponses, summariseAssessmentSubmissions } = await import('../src/lib/responseSummary.js');
+  const counts = summariseSurveyResponses([{ survey_id: 1 }, { survey_id: 1 }, { survey_id: 2 }]);
+  assert.equal(counts.get(1), 2);
+  assert.equal(counts.get(2), 1);
+  const stats = summariseAssessmentSubmissions([
+    { assessment_id: 5, passed: true, submitted_at: '2026-08-01' },
+    { assessment_id: 5, passed: false, submitted_at: '2026-08-01' },
+    { assessment_id: 5, passed: true, submitted_at: null },
+  ]);
+  assert.deepEqual(stats.get(5), { count: 2, passed: 1 });
+});
+
+test('attendance is set with explicit choices, not by cycling', async () => {
+  const detail = await source('src/pages/ActivityDetail.jsx');
+  assert.doesNotMatch(detail, /cycleAttendance/);
+  assert.match(detail, /\['present', 'late', 'absent'\]\.map/);
+  const comms = await source('src/pages/Communications.jsx');
+  assert.match(comms, /<h1>Communications<\/h1>/);
+});
