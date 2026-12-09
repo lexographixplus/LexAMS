@@ -36,7 +36,10 @@ export default function PublicExperienceLayout({
         .lex-public-notice{padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.55;margin-top:14px}.lex-public-notice-error{background:#FBEAEA;color:#A42C27}.lex-public-notice-success{background:#EAF6EE;color:#24633D}.lex-public-notice-info{background:#EEF3F8;color:#31516F}
         .lex-public-progress{height:7px;border-radius:99px;background:#E7ECF1;overflow:hidden}.lex-public-progress span{display:block;height:100%;background:var(--gold)}
         .lex-public-footer{border-top:1px solid var(--line);padding:20px;color:#616C7D;text-align:center;font-size:12px;background:#fff}.lex-public-footer a{color:var(--navy2);text-decoration:none;font-weight:700}
-        @media(max-width:640px){.lex-public-top-inner{min-height:72px}.lex-public-org{display:none}.lex-public-main{padding:32px 0 56px}.lex-public-card{padding:22px 18px;border-radius:13px}.lex-public-grid2{grid-template-columns:1fr}.lex-public-actions{flex-direction:column}.lex-public-button{width:100%}}
+        .lex-checkin-status{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:18px;color:#687587;font-size:13px}
+        .lex-checkin-pill{padding:5px 10px;border-radius:999px;background:#F3F4F6;color:#687587;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.lex-checkin-pill.open{background:#EAF6EE;color:#24633D}
+        .lex-checkin-help{color:#687587;line-height:1.55;margin:6px 0 16px}.lex-checkin-footnote{color:#687587;font-size:13px;line-height:1.5;margin:14px 0 0}
+        @media(max-width:640px){.lex-public-intro{margin-bottom:16px}.lex-public-main.narrow{padding-top:20px}.lex-public-top-inner{min-height:72px}.lex-public-org{display:none}.lex-public-main{padding:32px 0 56px}.lex-public-card{padding:22px 18px;border-radius:13px}.lex-public-grid2{grid-template-columns:1fr}.lex-public-actions{flex-direction:column}.lex-public-button{width:100%}}
       `}</style>
       <header className="lex-public-top">
         <div className="lex-public-top-inner">

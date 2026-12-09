@@ -136,23 +136,25 @@ export default function Team() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20 }}>
+      <header className="lx-page-head">
         <div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700 }}>Team</h1>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>Manage members, invitations and approval requests.</p>
+          <h1>Team</h1>
+          <p>Manage members, invitations and approval requests.</p>
         </div>
         {isAdmin && (
-          <button onClick={() => setShowInvite(true)} style={primaryButton}><UserPlus size={16} /> Invite member</button>
+          <div className="lx-page-actions">
+            <button type="button" className="lx-btn lx-btn-primary" onClick={() => setShowInvite(true)}><UserPlus size={16} aria-hidden="true" /> Invite member</button>
+          </div>
         )}
-      </div>
+      </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 20, marginTop: 22 }}>
+      <div className="lx-team-stats">
         <Stat label="Team members" value={members.length} />
         <Stat label="Pending invites" value={invites.filter(i => i.status === 'pending').length} />
         <Stat label="Pending approvals" value={pendingCount} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 24, marginTop: 24 }}>
+      <div className="lx-team-panels">
         <Panel title="Members">
           {members.length === 0 ? <Empty>No members found.</Empty> : members.map(m => (
             <Row key={m.id}>
@@ -168,7 +170,7 @@ export default function Team() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <RolePill admin={m.team_role === 'admin'} />
                 {isAdmin && m.id !== user.id && (
-                  <button onClick={() => removeMember(m.id)} title="Remove from team" style={iconDanger}><Trash2 size={14} /></button>
+                  <button onClick={() => removeMember(m.id)} title="Remove from team" aria-label={`Remove ${m.full_name} from the team`} style={iconDanger}><Trash2 size={14} /></button>
                 )}
               </div>
             </Row>
@@ -191,7 +193,7 @@ export default function Team() {
                   }} style={textButton}>Copy link</button>
                 )}
                 {inv.status === 'pending' && isAdmin && (
-                  <button onClick={() => revokeInvite(inv.id)} title="Revoke" style={iconDanger}><X size={14} /></button>
+                  <button onClick={() => revokeInvite(inv.id)} title="Revoke invite" aria-label={`Revoke the invite for ${inv.email}`} style={iconDanger}><X size={14} /></button>
                 )}
               </div>
             </Row>
@@ -276,9 +278,9 @@ function approvalDetail(a) {
 }
 
 function Stat({ label, value }) {
-  return <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)', padding: '20px 22px' }}>
-    <div style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontWeight: 600 }}>{label}</div>
-    <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, marginTop: 8 }}>{value}</div>
+  return <div className="lx-team-stat">
+    <div className="lx-team-stat-label">{label}</div>
+    <div className="lx-team-stat-value">{value}</div>
   </div>;
 }
 

@@ -101,26 +101,12 @@ export default function AttendancePublic() {
       organizationLogo={activity.organization_logo}
       narrow
     >
-      <PublicCard style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 18, alignItems: 'flex-start' }}>
-          <div>
-            <div style={{ color: '#002B54', fontWeight: 800, fontSize: 17 }}>
-              {activityWide ? `Day ${day?.day_number || 1} check-in` : session?.title}
-            </div>
-            <div style={{ color: '#687587', fontSize: 13, marginTop: 5 }}>
-              {activityWide ? fmtDate(day?.date) : fmtDate(session?.session_date)}
-              {activityWide && activityWindow ? ` · ${activityWindow}` : ''}
-              {!activityWide && sessionTime ? ` · ${sessionTime}` : ''}
-            </div>
-            {activityWide && <div style={{ color: '#8A96A5', fontSize: 12, marginTop: 5 }}>Same activity QR every day · timezone {day?.timezone || 'UTC'}</div>}
-          </div>
-          <span style={{ padding: '6px 10px', borderRadius: 999, flexShrink: 0, background: checkinOpen ? '#EAF6EE' : '#F3F4F6', color: checkinOpen ? '#24633D' : '#687587', fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.06em' }}>{checkinOpen ? 'Check-in open' : 'Closed'}</span>
-        </div>
-        {activityWide && <PublicNotice>LexAMS automatically records attendance for today only. A participant can check in once per calendar day.</PublicNotice>}
-        {!checkinOpen && <PublicNotice tone="error">{message || 'Check-in is not currently open.'}</PublicNotice>}
-      </PublicCard>
-
       <PublicCard>
+        <div className="lex-checkin-status">
+          <span className={`lex-checkin-pill${checkinOpen ? ' open' : ''}`}>{checkinOpen ? 'Check-in open' : 'Closed'}</span>
+          {(activityWide ? activityWindow : sessionTime) && <span>{activityWide ? activityWindow : sessionTime}{activityWide && day?.timezone ? ` (${day.timezone})` : ''}</span>}
+        </div>
+        {!checkinOpen && <PublicNotice tone="error">{message || 'Check-in is not currently open.'}</PublicNotice>}
         {done ? (
           <div style={{ textAlign: 'center' }}>
             <div style={{ width: 52, height: 52, margin: '0 auto 12px', borderRadius: 999, display: 'grid', placeItems: 'center', background: '#EAF6EE', color: '#24633D', fontSize: 25, fontWeight: 900 }}>✓</div>
@@ -132,12 +118,12 @@ export default function AttendancePublic() {
         ) : (
           <form onSubmit={submit}>
             <h3>{activityWide ? 'Check in for today' : isKiosk ? 'Scan or enter participant pass' : 'Confirm your attendance'}</h3>
-            <p style={{ color: '#687587', lineHeight: 1.65 }}>
+            <p className="lex-checkin-help">
               {activityWide
-                ? 'Enter the full name or email address used for registration. If more than one participant has the same name, LexAMS will ask for the registered email instead.'
+                ? 'Use the name or email you registered with.'
                 : isKiosk
-                  ? 'Scan a LexAMS participant pass with a connected QR scanner, or enter the registration reference.'
-                  : 'Use the registration reference from your confirmation email or your participant pass.'}
+                  ? 'Scan a participant pass, or type the registration reference.'
+                  : 'Use the reference from your confirmation email or your participant pass.'}
             </p>
             <label className="lex-public-label" htmlFor="checkin-identity">{inputLabel}</label>
             <input id="checkin-identity" className="lex-public-input" autoFocus={isKiosk} required value={identity} onChange={e => setIdentity(e.target.value)} placeholder={inputPlaceholder} autoComplete={activityWide ? 'email' : 'off'} />
@@ -149,6 +135,7 @@ export default function AttendancePublic() {
             )}
             {error && <PublicNotice tone="error">{error}</PublicNotice>}
             <div className="lex-public-actions"><button className="lex-public-button" disabled={submitting || !checkinOpen}>{submitting ? 'Recording…' : 'Check in'}</button></div>
+            {activityWide && <p className="lex-checkin-footnote">Each person checks in once per day. If two people share a name, you'll be asked for your email.</p>}
           </form>
         )}
       </PublicCard>

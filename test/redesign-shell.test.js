@@ -146,3 +146,19 @@ test('share links show a short form but copy the full link', async () => {
   assert.match(detail, /copyToClipboard\(regLink/);
   assert.match(detail, /\?session=|get\('session'\)/);
 });
+
+test('Team and Settings use the standard page header and responsive grids', async () => {
+  for (const file of ['src/pages/Team.jsx', 'src/pages/Settings.jsx']) {
+    const page = await source(file);
+    assert.match(page, /className="lx-page-head"/, file);
+    assert.doesNotMatch(page, /gridTemplateColumns: 'repeat\(|gridTemplateColumns: isPro/, file);
+  }
+  const css = await source('src/index.css');
+  assert.doesNotMatch(css, /\.lexams-ui-settings h2|\.lexams-ui-team h2/);
+});
+
+test('the check-in page shows the date once and the form first', async () => {
+  const page = await source('src/pages/public/AttendancePublic.jsx');
+  assert.equal((page.match(/<PublicCard\b/g) || []).length, 1);
+  assert.match(page, /lex-checkin-status/);
+});
