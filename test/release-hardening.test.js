@@ -52,3 +52,26 @@ test('release CI includes upgrade-path, audit, browser smoke and security scanni
   assert.match(codeql, /github\/codeql-action\/analyze@v(?:3|4)/);
   assert.match(dependabot, /package-ecosystem: "npm"/);
 });
+
+test('certificates cannot be written through the generic data API', async () => {
+  const data = await source('netlify/functions/data.ts');
+  assert.match(data, /body\.operation !== 'select' && table === 'certificates'\)/);
+  assert.match(data, /certificate workflow' \}, 403\)/);
+});
+
+test('the unused, race-prone next_cert_no RPC stays removed', async () => {
+  await assert.rejects(source('netlify/functions/rpc.ts'), { code: 'ENOENT' });
+  const api = await source('src/lib/api.js');
+  assert.doesNotMatch(api, /\/api\/rpc/);
+});
+
+test('direct certificate issuing numbers the record inside one transaction', async () => {
+  const mutate = await source('netlify/functions/mutate.ts');
+  const issue = mutate.slice(mutate.indexOf("case 'issue_certificate'"));
+  const begin = issue.indexOf("client.query('begin')");
+  const insert = issue.indexOf('insert into certificates');
+  const number = issue.indexOf('update certificates set cert_no');
+  const commit = issue.indexOf("client.query('commit')");
+  assert.ok(begin > -1 && begin < insert && insert < number && number < commit);
+  assert.doesNotMatch(issue.slice(0, commit), /db\.query\('update certificates set cert_no/);
+});

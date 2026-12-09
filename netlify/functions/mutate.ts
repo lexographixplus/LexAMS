@@ -305,20 +305,37 @@ export default async (request: Request) => {
           );
           return Response.json({ pending: true });
         }
-        await assertCreationEntitlement(db, orgId, 'certificates', payload);
-        const placeholder = `PENDING-${randomUUID()}`;
-        const inserted = await db.query(
-          `insert into certificates (organization_id, cert_no, activity_id, participant_id, certificate_type, issued_by)
-           select $1, $4, a.id, p.id, $5, $6 from activities a join participants p on p.id = $3
-           where a.id = $2 and a.organization_id = $1 and p.organization_id = $1
-           returning *`,
-          [orgId, payload.activityId, payload.participantId, placeholder, payload.certificateType || 'completion', userId]
-        );
-        if (!inserted.rowCount) return Response.json({ error: 'Invalid activity or participant' }, { status: 400 });
-        const cert = inserted.rows[0];
-        const certNo = `LEX-${new Date().getFullYear()}-${String(cert.id).padStart(4, '0')}`;
-        const updated = await db.query('update certificates set cert_no = $2 where id = $1 returning *', [cert.id, certNo]);
-        const certificate = updated.rows[0];
+        // The number is derived from the row id, so the placeholder insert and
+        // the numbering update run in one transaction: a failure between them
+        // must not leave a certificate carrying a PENDING- number.
+        let certificate: any;
+        const client = await db.connect();
+        try {
+          await client.query('begin');
+          await assertCreationEntitlement(client as ReturnType<typeof getPool>, orgId, 'certificates', payload);
+          const placeholder = `PENDING-${randomUUID()}`;
+          const inserted = await client.query(
+            `insert into certificates (organization_id, cert_no, activity_id, participant_id, certificate_type, issued_by)
+             select $1, $4, a.id, p.id, $5, $6 from activities a join participants p on p.id = $3
+             where a.id = $2 and a.organization_id = $1 and p.organization_id = $1
+             returning *`,
+            [orgId, payload.activityId, payload.participantId, placeholder, payload.certificateType || 'completion', userId]
+          );
+          if (!inserted.rowCount) {
+            await client.query('rollback');
+            return Response.json({ error: 'Invalid activity or participant' }, { status: 400 });
+          }
+          const cert = inserted.rows[0];
+          const certNo = `LEX-${new Date().getFullYear()}-${String(cert.id).padStart(4, '0')}`;
+          const updated = await client.query('update certificates set cert_no = $2 where id = $1 returning *', [cert.id, certNo]);
+          await client.query('commit');
+          certificate = updated.rows[0];
+        } catch (error) {
+          await client.query('rollback').catch(() => {});
+          throw error;
+        } finally {
+          client.release();
+        }
         let emailDelivery: unknown = null;
         try {
           emailDelivery = await maybeSendAwardedCertificate({
