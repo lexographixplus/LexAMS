@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BookOpenText, CalendarCheck2, WalletCards } from 'lucide-react';
-import { calculateBudgetSummary, calculateJournalSummary, calculatePlanningSummary } from '../../../shared/planning.js';
+import { calculateBudgetSummary, calculateJournalSummary, calculatePlanningSummary, isActivityClosed } from '../../../shared/planning.js';
 import { isReportingPreviewDemo } from '../../lib/reportPreviewDemo';
 import { getPlanningPreview } from '../../lib/planningPreviewDemo';
 import './activity-operational-pulse.css';
@@ -35,7 +35,9 @@ export default function ActivityOperationalPulse({ activity, onOpenPlanning }) {
   return <section className="activity-pulse">
     <header><div><span>Training operations</span><h3>Where this activity stands</h3></div><button onClick={onOpenPlanning}>Open workspace <ArrowRight size={14}/></button></header>
     <div className="activity-pulse-grid">
-      <article><CalendarCheck2 size={18}/><div><span>Planning readiness</span><strong>{planning.planningProgressPercent}%</strong><small>{planning.overdueTasks} overdue task{planning.overdueTasks === 1 ? '' : 's'}</small></div></article>
+      <article><CalendarCheck2 size={18}/><div><span>Planning readiness</span><strong>{planning.planningProgressPercent}%</strong><small>{isActivityClosed(activity)
+        ? `${planning.totalTasks - planning.completedTasks} task${planning.totalTasks - planning.completedTasks === 1 ? '' : 's'} left open`
+        : `${planning.overdueTasks} overdue task${planning.overdueTasks === 1 ? '' : 's'}`}</small></div></article>
       <article><WalletCards size={18}/><div><span>Budget position</span><strong>{budget.itemCount ? `${budget.usedPercent ?? 0}% used` : 'Not started'}</strong><small>{budget.itemCount ? `${money(budget.actual, currency)} spent` : 'Add a lightweight activity budget'}</small></div></article>
       <article><BookOpenText size={18}/><div><span>Implementation record</span><strong>{journal.entryCount} update{journal.entryCount === 1 ? '' : 's'}</strong><small>{journal.openFollowUps} open follow-up{journal.openFollowUps === 1 ? '' : 's'}</small></div></article>
     </div>
