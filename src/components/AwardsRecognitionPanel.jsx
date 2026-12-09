@@ -69,7 +69,9 @@ function previewHistory(filters = EMPTY_FILTERS) {
   });
 }
 
-export default function AwardsRecognitionPanel() {
+// `embedded`: the Certificates page already shows the title and the demo
+// notice, so the panel drops its own.
+export default function AwardsRecognitionPanel({ embedded = false } = {}) {
   const { isPro, isAdmin, profile } = useAuth();
   const { activities, participants, refetch } = useData();
   const previewReadOnly = isReportingPreviewDemo();
@@ -226,13 +228,13 @@ export default function AwardsRecognitionPanel() {
   const activeTemplates = templates.filter(item => item.active);
 
   return <section id="awards-recognition" className="awards-panel">
-    <header className="awards-panel__header">
-      <div><div className="awards-title"><Award size={21}/><h3>Awards & Recognition</h3>{isPro && <StatusPill tone="gold">Pro</StatusPill>}</div><p>Issue, deliver, verify, and audit recurring awards or standalone recognition certificates.</p></div>
+    <header className="awards-panel__header" style={embedded ? { justifyContent: 'flex-end', padding: '12px 22px' } : undefined}>
+      {!embedded && <div><div className="awards-title"><Award size={21}/><h3>Awards & Recognition</h3>{isPro && <StatusPill tone="gold">Pro</StatusPill>}</div><p>Issue, deliver, verify, and audit recurring awards or standalone recognition certificates.</p></div>}
       <button className="button secondary" onClick={() => load()} disabled={loading}><RefreshCw size={14}/> Refresh</button>
     </header>
     {!isPro ? <div className="awards-upgrade"><div><strong>Recognition workflows are a LexAMS Pro feature</strong><p>Upgrade for reusable templates, bulk awards, delivery, revocation, reissue, and audit history.</p></div><button className="button primary" onClick={() => { window.location.href = '/billing'; }}>View Pro</button></div> : <>
       <nav className="awards-tabs" aria-label="Awards and recognition sections">{[['history', 'Recognition history'], ['issue', 'Issue recognition'], ['templates', 'Templates']].map(([id, label]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}>{label}</button>)}</nav>
-      {previewReadOnly && <div className="awards-message neutral">Demo preview is read-only. Creation, delivery, revocation, and template changes are disabled.</div>}
+      {previewReadOnly && !embedded && <div className="awards-message neutral">Demo preview is read-only. Creation, delivery, revocation, and template changes are disabled.</div>}
       {error && <div className="awards-message error" role="alert">{error}</div>}
       {notice && <div className="awards-message success" role="status">{notice}</div>}
 
