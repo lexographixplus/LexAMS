@@ -7,6 +7,7 @@ import AwardsRecognitionPanel from '../components/AwardsRecognitionPanel';
 import { Eye, Mail, Send } from 'lucide-react';
 import { isReportingPreviewDemo } from '../lib/reportPreviewDemo';
 import { isRecognitionCertificate } from '../../shared/recognition.js';
+import './certificates.css';
 import SkeletonScreen from '../components/Skeleton';
 
 export default function Certificates() {
@@ -17,6 +18,10 @@ export default function Certificates() {
   const [selected, setSelected] = useState(new Set());
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
+  // Links from an activity's "Give award" button land on the awards tab.
+  const [tab, setTab] = useState(() => (
+    typeof window !== 'undefined' && /[?&]award(Activity|Participant)=/.test(window.location.search) ? 'awards' : 'completion'
+  ));
 
   if (loading) return <SkeletonScreen cards={3} label="Loading certificates" />;
 
@@ -56,27 +61,31 @@ export default function Certificates() {
     }
   }
 
+  const tabs = [
+    { id: 'completion', label: 'Completion certificates' },
+    { id: 'awards', label: 'Awards & recognition' },
+  ];
+
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <header className="lx-page-head">
         <div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700 }}>Certificates & Recognition</h1>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6 }}>{isPro ? 'Manage completion certificates, standalone recognition, recurring awards and certificate delivery.' : 'Generate, view and download completion certificates.'}</p>
+          <h1>Certificates</h1>
+          <p>{isPro ? 'Completion certificates from your activities, plus awards and standalone recognition.' : 'Generate, view and download completion certificates.'}</p>
         </div>
-        {isPro && <span style={{ padding: '5px 10px', borderRadius: 999, background: previewReadOnly ? 'var(--surface-muted)' : '#E4F3E9', color: previewReadOnly ? 'var(--text-secondary)' : 'var(--color-success)', fontSize: 12, fontWeight: 800 }}>{previewReadOnly ? 'Email delivery disabled in preview' : 'Pro recognition active'}</span>}
-      </div>
+      </header>
 
-      {previewReadOnly && <div role="status" style={{ marginTop: 16, padding: '11px 14px', border: '1px solid var(--border-default)', borderRadius: 9, background: 'var(--surface-muted)', color: 'var(--text-secondary)', fontSize: 13 }}>Preview certificate records are available to inspect. Sending and award creation are disabled so demo records cannot trigger real changes.</div>}
-      {notice && <div style={{ marginTop: 16, padding: '11px 14px', borderRadius: 9, background: 'var(--surface-muted)', fontSize: 13 }}>{notice}</div>}
+      {previewReadOnly && <div role="status" className="lx-cert-notice">Demo preview: records are read-only. Sending email and creating awards are turned off.</div>}
+      {notice && <div role="status" className="lx-cert-notice">{notice}</div>}
 
-      <AwardsRecognitionPanel />
+      <nav className="lx-cert-tabs" aria-label="Certificate types">
+        {tabs.map(item => <button key={item.id} type="button" aria-pressed={tab === item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}
+      </nav>
 
-      <div style={{ marginTop: 26 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <div><h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, margin: 0 }}>Completion certificates</h3><p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '5px 0 0' }}>Your existing completion, attendance and appreciation certificate workflow remains unchanged.</p></div>
-        </div>
+      {tab === 'awards' && <AwardsRecognitionPanel embedded />}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, marginTop: 16 }}>
+      {tab === 'completion' && <div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
           {[
             { label: 'Total issued', value: completionCertificates.length },
             { label: 'Activities covered', value: uniqueActs },
@@ -115,7 +124,7 @@ export default function Certificates() {
           {completionCertificates.length === 0 && <div style={{ padding: '36px 22px', textAlign: 'center', fontSize: 13, color: 'var(--text-tertiary)', borderTop: '1px solid var(--border-default)' }}>No completion certificates issued yet.</div>}
           </div></div>
         </div>
-      </div>
+      </div>}
 
       {previewCert && <CertificatePreview cert={previewCert} participant={getParticipant(previewCert.participant_id)} activity={getActivity(previewCert.activity_id)} orgName={orgName} logoUrl={profile?.logo_url} onClose={() => setPreviewCert(null)} />}
     </div>

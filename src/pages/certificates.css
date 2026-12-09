@@ -1,0 +1,46 @@
+/* Certificates page: one notice line and a tab switch between completion
+   certificates and awards, so the common job is on screen first. */
+
+.lx-cert-notice {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.lx-cert-tabs {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+
+.lx-cert-tabs button {
+  white-space: nowrap;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.lx-cert-tabs button:hover {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+.lx-cert-tabs button.active {
+  background: var(--color-navy-900);
+  color: #FFFFFF;
+}
