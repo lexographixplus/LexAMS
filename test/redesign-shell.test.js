@@ -118,3 +118,31 @@ test('attendance is set with explicit choices, not by cycling', async () => {
   const comms = await source('src/pages/Communications.jsx');
   assert.match(comms, /<h1>Communications<\/h1>/);
 });
+
+test('the Today panel finds activities running today and counts check-ins for that day', async () => {
+  const { todaysActivities } = await import('../src/lib/todayPanel.js');
+  const activities = [
+    { id: 1, title: 'Bootcamp', status: 'ongoing', start_date: '2026-12-08', end_date: '2026-12-10', sessions: 3 },
+    { id: 2, title: 'Past clinic', status: 'completed', start_date: '2026-12-09', end_date: '2026-12-09', sessions: 1 },
+    { id: 3, title: 'Next week', status: 'upcoming', start_date: '2026-12-16', sessions: 1 },
+  ];
+  const attendance = [
+    { activity_id: 1, participant_id: 'a', session_label: 'Day 2', status: 'present' },
+    { activity_id: 1, participant_id: 'b', session_label: 'Day 2', status: 'absent' },
+    { activity_id: 1, participant_id: 'c', session_label: 'Day 1', status: 'present' },
+  ];
+  const rows = todaysActivities({ activities, attendance, getRegistered: () => ['a', 'b', 'c'], today: '2026-12-09' });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].sessionLabel, 'Day 2');
+  assert.equal(rows[0].checkedIn, 1);
+  assert.equal(rows[0].registered, 3);
+});
+
+test('share links show a short form but copy the full link', async () => {
+  const { shortLink } = await import('../src/lib/shareLink.js');
+  assert.equal(shortLink('https://lexams.app/register/3f9a2c81d0e94b7a'), 'lexams.app/register/3f9a2c…');
+  assert.equal(shortLink('https://lexams.app/join'), 'lexams.app/join');
+  const detail = await source('src/pages/ActivityDetail.jsx');
+  assert.match(detail, /copyToClipboard\(regLink/);
+  assert.match(detail, /\?session=|get\('session'\)/);
+});

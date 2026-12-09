@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Check, Clock3, Copy, Edit3, Link2, Plus, Printer, QrCode as QrIcon, RotateCcw, Search, Settings2, UserCheck, WifiOff, X } from 'lucide-react';
 import QrCode from './QrCode';
+import { shortLink } from '../lib/shareLink';
 
 function dateValue(value) { return value ? String(value).slice(0, 10) : ''; }
 function timeValue(value) { return value ? String(value).slice(0, 5) : ''; }
@@ -377,7 +378,7 @@ export default function ActivityOperationsPanel({ mode = 'all' }) {
               <div className="lexops-qr-wrap">
                 <QrCode value={checkinLink} size={176} label={`${selectedSession.title} check-in QR`} />
                 <StatusBadge status={selectedSession.status} />
-                <div className="lexops-linkbox"><Link2 size={12} /><span>{checkinLink}</span><button className="lexops-icon" onClick={() => copy(checkinLink, 'Check-in link')}><Copy size={12} /></button></div>
+                <div className="lexops-linkbox"><Link2 size={12} /><span title={checkinLink}>{shortLink(checkinLink)}</span><button className="lexops-icon" onClick={() => copy(checkinLink, 'Check-in link')}><Copy size={12} /></button></div>
                 {selectedSession.checkin_pin && <div className="lexops-pin"><span>Session PIN</span><strong>{selectedSession.checkin_pin}</strong></div>}
                 <div className="lexops-side-actions"><button className="lexops-secondary" onClick={() => setPoster({ kicker: 'Session check-in', title: `${activity.title} · ${selectedSession.title}`, subtitle: 'Scan to check in for this session.', value: checkinLink, pin: selectedSession.checkin_pin })}><Printer size={13} /> Poster</button><button className="lexops-secondary" onClick={() => window.open(`${checkinLink}?mode=kiosk`, '_blank', 'noopener,noreferrer')}><QrIcon size={13} /> Kiosk</button></div>
               </div>
