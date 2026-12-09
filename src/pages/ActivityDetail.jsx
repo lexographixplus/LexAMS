@@ -161,7 +161,7 @@ export default function ActivityDetail() {
               <span style={statusChip(activity.status)}>{activity.status}</span>
             </div>
             <p className="lx-activity-meta">
-              {activity.type} &middot; {fmtRange({ start: activity.start_date, end: activity.end_date })} &middot; {activity.venue} &middot; Organized by {activity.organizer} &middot; Facilitator: {activity.facilitator}
+              {activity.type} &middot; {fmtRange({ start: activity.start_date, end: activity.end_date })} &middot; {activity.venue} &middot; Organised by {activity.organizer} &middot; Facilitator: {activity.facilitator}
             </p>
           </div>
           <div className="lx-activity-actions">
@@ -279,7 +279,7 @@ export default function ActivityDetail() {
                   return <tr key={pid}><td><strong>{participant.name}</strong></td><td>{participant.email}</td><td><button type="button" onClick={() => cycleAttendance(pid)} title="Click to change status" className="lx-activity-pill">{state === 'unmarked' ? 'Unmarked' : state}</button></td></tr>;
                 })}
               </ActivityTable>
-              <p className="lx-activity-legacy-note">Click a status to cycle Present → Late → Absent. The V2 check-in workspace above remains the primary operational attendance tool.</p>
+              <p className="lx-activity-legacy-note">Click a status to change it: Present → Late → Absent.{!isDemo && ' For day-to-day check-in, use the check-in panel above.'}</p>
             </div>
           </details>
         </div>

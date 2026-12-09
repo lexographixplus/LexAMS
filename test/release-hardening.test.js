@@ -52,3 +52,24 @@ test('release CI includes upgrade-path, audit, browser smoke and security scanni
   assert.match(codeql, /github\/codeql-action\/analyze@v(?:3|4)/);
   assert.match(dependabot, /package-ecosystem: "npm"/);
 });
+
+test('build notes and raw codes never reach the workspace UI', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const files = [
+    'src/components/reporting/ActivityReportWorkspace.jsx',
+    'src/components/planning/ActivityPlanningWorkspace.jsx',
+    'src/pages/ActivityDetail.jsx',
+  ];
+  for (const file of files) {
+    const text = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, /Phase \d[A-Z]|V2 check-in/, `${file} shows internal build language`);
+  }
+  const assessments = await readFile(new URL('../src/pages/Assessments.jsx', import.meta.url), 'utf8');
+  assert.match(assessments, /assessmentTypeLabel\(a\.assessment_type\)/);
+});
+
+test('the billing page reads the same subscription as the rest of the app', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const text = await readFile(new URL('../src/components/BillingPlan.jsx', import.meta.url), 'utf8');
+  assert.match(text, /\?\? accessBilling\?\.subscription/);
+});

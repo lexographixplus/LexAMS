@@ -315,7 +315,7 @@ function StatusPill({ status }) {
   return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: pending ? '#FDF3DC' : approved ? '#E4F3E9' : '#F9E4E2', color: pending ? '#8A6210' : approved ? 'var(--color-success)' : 'var(--color-danger)' }}>{status}</span>;
 }
 
-const primaryButton = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, color: 'var(--color-navy-900)', background: 'var(--color-gold-500)', border: 'none', borderRadius: 'var(--radius-md)', cursor: 'pointer' };
+const primaryButton = { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 20px', fontSize: 14, fontWeight: 600, color: '#FFFFFF', background: 'var(--color-navy-900)', border: 'none', borderRadius: 'var(--radius-md)', cursor: 'pointer' };
 const secondaryButton = { padding: '10px 20px', fontSize: 14, fontWeight: 600, background: 'transparent', border: '1.5px solid var(--border-default)', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)', cursor: 'pointer' };
 const approveButton = { display: 'flex', alignItems: 'center', gap: 4, padding: '7px 14px', fontSize: 13, fontWeight: 600, background: 'var(--color-success)', color: '#FFFFFF', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer' };
 const rejectButton = { display: 'flex', alignItems: 'center', gap: 4, padding: '7px 14px', fontSize: 13, fontWeight: 600, background: 'transparent', border: '1.5px solid var(--color-danger)', borderRadius: 'var(--radius-sm)', color: 'var(--color-danger)', cursor: 'pointer' };

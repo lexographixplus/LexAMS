@@ -132,7 +132,7 @@ export default function ActivityPlanningWorkspace({ activity }) {
 
   return <section className="planning-shell">
     <header className="planning-hero">
-      <div><span className="planning-kicker">Phase 2B · Training operations</span><h3>Plan, deliver and document in one place</h3><p>Keep tasks, weekly sessions, facilitators, budget and implementation evidence connected to this activity.</p></div>
+      <div><span className="planning-kicker">Training operations</span><h3>Plan, deliver and document in one place</h3><p>Keep tasks, weekly sessions, facilitators, budget and implementation evidence connected to this activity.</p></div>
       <div className="planning-hero-progress"><strong>{summary.planningProgressPercent}%</strong><span>planning readiness</span></div>
     </header>
     {preview && <div className="planning-message neutral">Preview data is synthetic and read-only. It demonstrates the complete planning experience without changing production records.</div>}
