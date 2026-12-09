@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useData } from '../contexts/DataContext';
-import { AlertTriangle, CheckCircle2, History, Mail, Search, Send, Settings as SettingsIcon, Sparkles, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, History, Search, Send, Settings as SettingsIcon, Sparkles, Users } from 'lucide-react';
 import { isReportingPreviewDemo } from '../lib/reportPreviewDemo';
 
 const templates = {
@@ -199,18 +199,14 @@ export default function Communications() {
         .lex-comm-tabs{display:flex;gap:8px;flex-wrap:wrap}.lex-comm-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.7fr);gap:18px}.lex-comm-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.lex-comm-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.lex-comm-history-tools{display:grid;grid-template-columns:minmax(220px,1fr) 180px 180px;gap:10px;padding:14px 16px;border-top:1px solid var(--border-default)}.lex-comm-search{display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--border-default);border-radius:8px;background:var(--surface-card)}.lex-comm-search input{width:100%;padding:9px 0;border:0;outline:0;background:transparent}.lex-comm-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.lex-comm-review-backdrop{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:rgba(0,43,84,.45)}.lex-comm-review{width:min(520px,100%);padding:24px;border-radius:16px;background:var(--surface-card);box-shadow:var(--shadow-raised)}@media(max-width:820px){.lex-comm-grid{grid-template-columns:1fr}.lex-comm-filters{grid-template-columns:1fr}.lex-comm-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.lex-comm-history-tools{grid-template-columns:1fr}.lex-comm-history-row{grid-template-columns:1fr!important}.lex-comm-history-status{text-align:left!important}.lex-comm-history-status>div:first-child{justify-content:flex-start!important}}
       `}</style>
 
-      {previewReadOnly && <div role="status" style={{ padding: '12px 15px', border: '1px solid var(--border-default)', borderRadius: 12, background: 'var(--surface-muted)', color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.5 }}><strong style={{ color: 'var(--color-navy-900)' }}>Read-only demo preview:</strong> audience data is available for review, but sending email and saving delivery settings are disabled so this preview cannot change Neon or contact real participants.</div>}
-
-      <section style={{ padding: 24, border: '1px solid var(--border-default)', borderRadius: 18, background: 'var(--surface-card)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-navy-700)', fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.09em' }}><Mail size={16}/> Participant communications</div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, color: 'var(--color-navy-900)', margin: '8px 0 0' }}>Announcements, updates and certificate delivery</h1>
-            <p style={{ margin: '8px 0 0', color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6, maxWidth: 720 }}>Send programme messages to one participant or a filtered audience. Certificate delivery is managed from the Certificates page and recorded here.</p>
-          </div>
-          <span style={{ padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 800, background: '#E4F3E9', color: 'var(--color-success)' }}>Pro</span>
+      <header className="lx-page-head" style={{ marginBottom: 0 }}>
+        <div>
+          <h1>Communications</h1>
+          <p>Send announcements and updates to one participant or a filtered audience. Certificate emails sent from the Certificates page are recorded here too.</p>
         </div>
-      </section>
+      </header>
+
+      {previewReadOnly && <div role="status" style={{ padding: '11px 14px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', background: 'var(--surface-muted)', color: 'var(--text-secondary)', fontSize: 13 }}>Demo preview: you can explore audiences, but sending email and saving settings are turned off.</div>}
 
       <div className="lex-comm-tabs">
         {[

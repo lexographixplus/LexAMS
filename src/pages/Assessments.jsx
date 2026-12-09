@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { apiClient } from '../lib/api';
 import { useData } from '../contexts/DataContext';
+import { useAssessmentStats } from '../lib/responseCounts';
 import { Plus, Link as LinkIcon, Eye, Trash2, Copy } from 'lucide-react';
 
 const QUESTION_TYPES = [
@@ -26,6 +27,8 @@ export default function Assessments() {
   const [view, setView] = useState('list');
   const [selectedAssessment, setSelectedAssessment] = useState(null);
   const [submissions, setSubmissions] = useState([]);
+  const [activityFilter, setActivityFilter] = useState('all');
+  const assessmentStats = useAssessmentStats();
   const [questions, setQuestions] = useState([]);
   const [toast, setToast] = useState(null);
 
@@ -130,6 +133,9 @@ export default function Assessments() {
     background: 'var(--surface-card)', outline: 'none', color: 'var(--text-primary)',
   };
 
+  const visibleAssessments = assessments.filter(a => activityFilter === 'all'
+    || (activityFilter === 'none' ? !a.activity_id : String(a.activity_id) === activityFilter));
+
   // ---- LIST VIEW ----
   if (view === 'list') return (
     <div>
@@ -148,6 +154,16 @@ export default function Assessments() {
         }}><Plus size={16} /> New assessment</button>
       </div>
 
+      {assessments.length > 0 && <div className="lx-list-toolbar">
+        <label className="lx-visually-hidden" htmlFor="assessment-activity-filter">Filter by activity</label>
+        <select id="assessment-activity-filter" className="lx-field" value={activityFilter} onChange={e => setActivityFilter(e.target.value)}>
+          <option value="all">All activities</option>
+          <option value="none">Not linked to an activity</option>
+          {activities.map(act => <option key={act.id} value={String(act.id)}>{act.title}</option>)}
+        </select>
+        <span>{visibleAssessments.length} of {assessments.length}</span>
+      </div>}
+
       {assessments.length === 0 ? (
         <div style={{
           background: 'var(--surface-card)', border: '1px solid var(--border-default)',
@@ -156,10 +172,10 @@ export default function Assessments() {
         }}>No assessments yet. Create one to test participant knowledge.</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 22 }}>
-          {assessments.map(a => {
+          {visibleAssessments.map(a => {
             const act = activities.find(ac => ac.id === a.activity_id);
             return (
-              <div key={a.id} style={{
+              <div className="lx-list-row" key={a.id} style={{
                 background: 'var(--surface-card)', border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)',
                 padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -174,6 +190,7 @@ export default function Assessments() {
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                     {act ? act.title : 'No activity linked'} &middot; Pass: {a.passing_score}%
+                    {assessmentStats && (() => { const stat = assessmentStats.get(a.id); return <> &middot; <strong className="lx-list-count">{stat ? `${stat.count} submission${stat.count === 1 ? '' : 's'} · ${Math.round((stat.passed / stat.count) * 100)}% passed` : 'No submissions yet'}</strong></>; })()}
                     {a.time_limit_minutes && ` \u00B7 ${a.time_limit_minutes} min`}
                   </div>
                 </div>
