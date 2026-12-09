@@ -16,6 +16,11 @@ const ASSESSMENT_TYPES = [
   { value: 'post', label: 'Post-test' },
 ];
 
+const ASSESSMENT_TYPE_LABELS = { pre_test: 'Pre-test', post_test: 'Post-test', quiz: 'Quiz', exam: 'Exam' };
+// Stored values are snake_case codes; people should see words.
+const assessmentTypeLabel = type => ASSESSMENT_TYPE_LABELS[type]
+  || String(type || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+
 export default function Assessments() {
   const { activities, assessments, setAssessments } = useData();
   const [view, setView] = useState('list');
@@ -138,7 +143,7 @@ export default function Assessments() {
         <button onClick={() => { setView('create'); setEditQuestions([]); }} style={{
           display: 'flex', alignItems: 'center', gap: 6,
           padding: '10px 20px', fontSize: 14, fontWeight: 600,
-          color: 'var(--color-navy-900)', background: 'var(--color-gold-500)',
+          color: '#FFFFFF', background: 'var(--color-navy-900)',
           border: 'none', borderRadius: 'var(--radius-md)',
         }}><Plus size={16} /> New assessment</button>
       </div>
@@ -165,7 +170,7 @@ export default function Assessments() {
                     <span style={{
                       padding: '2px 8px', borderRadius: 4, fontSize: 12, fontWeight: 600,
                       background: 'var(--surface-muted)', color: 'var(--text-tertiary)',
-                    }}>{a.assessment_type}</span>
+                    }}>{assessmentTypeLabel(a.assessment_type)}</span>
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
                     {act ? act.title : 'No activity linked'} &middot; Pass: {a.passing_score}%
@@ -175,16 +180,17 @@ export default function Assessments() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{
                     padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600,
-                    background: a.status === 'active' ? '#E4F3E9' : a.status === 'closed' ? '#F9E4E2' : 'var(--surface-muted)',
-                    color: a.status === 'active' ? 'var(--color-success)' : a.status === 'closed' ? 'var(--color-danger)' : 'var(--text-tertiary)',
+                    background: a.status === 'active' ? '#E4F3E9' : 'var(--surface-muted)',
+                    color: a.status === 'active' ? 'var(--color-success)' : 'var(--text-secondary)',
+                  textTransform: 'capitalize',
                   }}>{a.status}</span>
-                  <button onClick={() => copyLink(a.share_token)} title="Copy link" style={{
+                  <button onClick={() => copyLink(a.share_token)} title="Copy link" aria-label="Copy link" style={{
                     background: 'none', border: 'none', color: 'var(--color-navy-700)', padding: 6,
                   }}><Copy size={16} /></button>
-                  <button onClick={() => openDetail(a)} title="View results" style={{
+                  <button onClick={() => openDetail(a)} title="View results" aria-label="View results" style={{
                     background: 'none', border: 'none', color: 'var(--color-navy-700)', padding: 6,
                   }}><Eye size={16} /></button>
-                  <button onClick={() => deleteAssessment(a.id)} title="Delete" style={{
+                  <button onClick={() => deleteAssessment(a.id)} title="Delete" aria-label="Delete" style={{
                     background: 'none', border: 'none', color: 'var(--color-danger)', padding: 6,
                   }}><Trash2 size={16} /></button>
                 </div>

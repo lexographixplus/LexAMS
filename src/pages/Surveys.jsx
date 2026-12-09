@@ -134,7 +134,7 @@ export default function Surveys() {
         <button onClick={() => { setView('create'); setEditQuestions([]); }} style={{
           display: 'flex', alignItems: 'center', gap: 6,
           padding: '10px 20px', fontSize: 14, fontWeight: 600,
-          color: 'var(--color-navy-900)', background: 'var(--color-gold-500)',
+          color: '#FFFFFF', background: 'var(--color-navy-900)',
           border: 'none', borderRadius: 'var(--radius-md)',
         }}><Plus size={16} /> New survey</button>
       </div>
@@ -172,16 +172,17 @@ export default function Surveys() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{
                     padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600,
-                    background: s.status === 'active' ? '#E4F3E9' : s.status === 'closed' ? '#F9E4E2' : 'var(--surface-muted)',
-                    color: s.status === 'active' ? 'var(--color-success)' : s.status === 'closed' ? 'var(--color-danger)' : 'var(--text-tertiary)',
+                    background: s.status === 'active' ? '#E4F3E9' : 'var(--surface-muted)',
+                    color: s.status === 'active' ? 'var(--color-success)' : 'var(--text-secondary)',
+                  textTransform: 'capitalize',
                   }}>{s.status}</span>
-                  <button onClick={() => copyLink(s.share_token)} title="Copy share link" style={{
+                  <button onClick={() => copyLink(s.share_token)} title="Copy share link" aria-label="Copy share link" style={{
                     background: 'none', border: 'none', color: 'var(--color-navy-700)', padding: 6,
                   }}><Copy size={16} /></button>
-                  <button onClick={() => openDetail(s)} title="View results" style={{
+                  <button onClick={() => openDetail(s)} title="View results" aria-label="View results" style={{
                     background: 'none', border: 'none', color: 'var(--color-navy-700)', padding: 6,
                   }}><Eye size={16} /></button>
-                  <button onClick={() => deleteSurvey(s.id)} title="Delete" style={{
+                  <button onClick={() => deleteSurvey(s.id)} title="Delete" aria-label="Delete" style={{
                     background: 'none', border: 'none', color: 'var(--color-danger)', padding: 6,
                   }}><Trash2 size={16} /></button>
                 </div>
