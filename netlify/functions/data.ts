@@ -5,6 +5,7 @@ import { assertCreationEntitlement, getBillingSnapshot, PlanLimitError, requireA
 import { requireTenant } from './_shared/tenant';
 import { isPreviewDeployment, previewReadOnlyResponse } from './_shared/preview';
 import { escapeHtml } from './_shared/communications';
+import { encodeJsonColumns } from '../../shared/jsonb.js';
 
 const directTables: Record<string, Set<string>> = {
   activities: new Set(['id','organization_id','title','type','status','venue','organizer','facilitator','start_date','end_date','sessions','reg_open','reg_token','att_token','description','created_by','created_at','updated_at']),
@@ -266,7 +267,7 @@ export default async (request: Request) => {
         if (!(await relationshipsOwned(db, table, row, tenant.organization_id))) return json({ error: 'Referenced record belongs to another organization or does not exist' }, 403);
         await assertCreationEntitlement(db, tenant.organization_id, table, row);
         const keys = Object.keys(row);
-        const values = Object.values(row);
+        const values = Object.values(encodeJsonColumns(row));
         const placeholders = values.map((_, i) => `$${i + 1}`);
         const result = await db.query(
           `insert into ${quoteIdent(table)} (${keys.map(quoteIdent).join(',')}) values (${placeholders.join(',')}) returning *`, values
@@ -306,7 +307,7 @@ export default async (request: Request) => {
         }
       }
       const setParams: any[] = [];
-      const setSql = Object.entries(updates).map(([key, value], index) => { setParams.push(value); return `${quoteIdent(key)} = $${index + 1}`; });
+      const setSql = Object.entries(encodeJsonColumns(updates)).map(([key, value], index) => { setParams.push(value); return `${quoteIdent(key)} = $${index + 1}`; });
       const shiftedWhere = where.map(clause => clause.replace(/\$(\d+)/g, (_, n) => `$${Number(n) + setParams.length}`));
       const result = await db.query(
         `update ${quoteIdent(table)} set ${setSql.join(', ')} where ${shiftedWhere.join(' and ')} returning *`, [...setParams, ...params]

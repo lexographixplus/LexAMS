@@ -7,10 +7,33 @@ function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'workspace';
 }
 
-export async function requireTenant(request: Request) {
+export type Tenant = {
+  user: { id: string; email?: string | null; name?: string | null };
+  organization_id: string;
+  organization_name: string;
+  organization_logo_url: string | null;
+  profile_full_name: string | null;
+  slug: string;
+  role: string;
+};
+
+// Requests built in-process by the MCP server carry an already authenticated
+// tenant. Keyed on the Request object itself, so nothing a caller sends over
+// the network can populate it.
+const attachedTenants = new WeakMap<Request, Tenant>();
+
+export function attachTenant(request: Request, tenant: Tenant) {
+  attachedTenants.set(request, tenant);
+  return request;
+}
+
+export async function requireTenant(request: Request): Promise<Tenant | null> {
   // Deploy previews use a synthetic client-side workspace. Do not even look up
   // production memberships from a preview function invocation.
   if (isPreviewDeployment(request)) return null;
+
+  const attached = attachedTenants.get(request);
+  if (attached) return attached;
 
   const user = await requireUser(request);
   if (!user) return null;

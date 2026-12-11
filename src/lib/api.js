@@ -5,10 +5,8 @@ function normalizeError(error) {
 }
 
 class QueryBuilder {
-  constructor(table, mode = 'authenticated', state = {}) {
+  constructor(table) {
     this.table = table;
-    this.mode = mode;
-    this.state = state;
     this.operation = 'select';
     this.payload = null;
     this.filters = [];
@@ -28,8 +26,7 @@ class QueryBuilder {
 
   async execute() {
     try {
-      const endpoint = this.mode === 'public' ? '/api/public-data' : '/api/data';
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/data', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         credentials: 'include',
@@ -42,11 +39,9 @@ class QueryBuilder {
           single: this.singleRow,
           columns: this.columns,
           onConflict: this.onConflict,
-          scopeToken: this.state.scopeToken || null,
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (body.scopeToken) this.state.scopeToken = body.scopeToken;
       if (!response.ok) return { data: null, error: normalizeError(body.error || body.message || `Request failed (${response.status})`) };
       return { data: body.data ?? null, error: null };
     } catch (error) {
@@ -75,16 +70,12 @@ function makeStorage(state) {
   };
 }
 
-function makeApiClient(mode = 'authenticated') {
-  const state = { scopeToken: null, storageUrls: {} };
+function makeApiClient() {
+  const state = { storageUrls: {} };
   return {
-    from(table) { return new QueryBuilder(table, mode, state); },
+    from(table) { return new QueryBuilder(table); },
     storage: makeStorage(state),
   };
 }
 
 export const apiClient = makeApiClient();
-
-// Token-scoped public pages can use the same query shape when needed. The
-// current public experiences use src/lib/publicApi.js directly.
-export function createPublicApiClient() { return makeApiClient('public'); }

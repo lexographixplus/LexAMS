@@ -71,7 +71,12 @@ export default function Surveys() {
         required: q.required,
         sort_order: i,
       }));
-      await apiClient.from('survey_questions').insert(qs);
+      const { error: questionsError } = await apiClient.from('survey_questions').insert(qs);
+      if (questionsError) {
+        // Never leave a live survey behind with some of its questions missing.
+        await apiClient.from('surveys').delete().eq('id', survey.id);
+        throw questionsError;
+      }
 
       setSurveys(prev => [survey, ...prev]);
       setForm({ title: '', description: '', activity_id: '', allow_anonymous: false });
