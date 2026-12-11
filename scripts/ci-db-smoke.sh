@@ -8,11 +8,11 @@ UPGRADE_DB="lexams_upgrade_ci"
 UPGRADE_URL="postgresql://postgres:postgres@127.0.0.1:5432/${UPGRADE_DB}"
 
 mapfile -t MIGRATIONS < <(find db/migrations -maxdepth 1 -type f -name '[0-9][0-9][0-9]_*.sql' | sort)
-if [[ ${#MIGRATIONS[@]} -lt 16 ]]; then
-  echo "Expected at least 16 ordered migrations; found ${#MIGRATIONS[@]}." >&2
+if [[ ${#MIGRATIONS[@]} -lt 18 ]]; then
+  echo "Expected at least 18 ordered migrations; found ${#MIGRATIONS[@]}." >&2
   exit 1
 fi
-if [[ "$(basename "${MIGRATIONS[-1]}")" != "016_facilitator_directory.sql" ]]; then
+if [[ "$(basename "${MIGRATIONS[-1]}")" != "018_certificate_recipient_snapshot.sql" ]]; then
   echo "Unexpected latest migration: $(basename "${MIGRATIONS[-1]}")" >&2
   exit 1
 fi
@@ -29,6 +29,7 @@ select 1 from participants limit 0;
 select 1 from organization_subscriptions limit 0;
 select 1 from public_rate_limits limit 0;
 select 1 from facilitators limit 0;
+select 1 from api_access_tokens limit 0;
 SQL
 
 echo "Testing upgrade from representative pre-release schema/data..."
@@ -85,6 +86,15 @@ for migration in "${MIGRATIONS[@]}"; do
   fi
 done
 
+psql "$UPGRADE_URL" -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
+insert into participants (organization_id, name, email)
+values ('00000000-0000-0000-0000-000000000001', 'Certified Participant', 'certified@example.test');
+insert into certificates (organization_id, cert_no, participant_id, certificate_type)
+select organization_id, 'SMOKE-1', id, 'completion' from participants where email='certified@example.test';
+delete from participants where email='certified@example.test';
+SQL
+CERTIFICATE_RECIPIENT="$(psql "$UPGRADE_URL" -Atqc "select recipient_name from certificates where cert_no='SMOKE-1'")"
+
 ORG_COUNT="$(psql "$UPGRADE_URL" -Atqc "select count(*) from organizations where slug='migration-test-org'")"
 ACTIVITY_COUNT="$(psql "$UPGRADE_URL" -Atqc "select count(*) from activities where title='Existing Training'")"
 PARTICIPANT_COUNT="$(psql "$UPGRADE_URL" -Atqc "select count(*) from participants where email='existing@example.test'")"
@@ -95,6 +105,7 @@ FACILITATOR_TABLE="$(psql "$UPGRADE_URL" -Atqc "select to_regclass('public.facil
 FACILITATOR_COUNT="$(psql "$UPGRADE_URL" -Atqc "select count(*) from facilitators where email='facilitator@example.test'")"
 SESSION_FACILITATOR="$(psql "$UPGRADE_URL" -Atqc "select f.email from activity_sessions s join facilitators f on f.id=s.facilitator_id where s.title='Existing Session'")"
 
+[[ "$CERTIFICATE_RECIPIENT" == "Certified Participant" ]]
 [[ "$ORG_COUNT" == "1" ]]
 [[ "$ACTIVITY_COUNT" == "1" ]]
 [[ "$PARTICIPANT_COUNT" == "1" ]]

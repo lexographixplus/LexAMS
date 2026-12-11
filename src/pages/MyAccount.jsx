@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import AccessTokens from '../components/AccessTokens';
 import { apiClient } from '../lib/api';
 
 export default function MyAccount() {
-  const { user, profile, refreshProfile, signOut } = useAuth();
+  const { user, profile, refreshProfile, signOut, isDemo } = useAuth();
   const [fullName, setFullName] = useState(profile?.full_name || '');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -78,6 +79,8 @@ export default function MyAccount() {
           </div>
         </section>
       </div>
+
+      {!isDemo && <AccessTokens style={{ ...card, marginTop: 24 }} onToast={showToast} />}
 
       {toast && <div role="status" style={{ position: 'fixed', bottom: 26, left: '50%', transform: 'translateX(-50%)', background: 'var(--color-navy-900)', color: '#FFFFFF', fontSize: 13, fontWeight: 500, padding: '11px 20px', borderRadius: 999, boxShadow: 'var(--shadow-raised)', zIndex: 300 }}>{toast}</div>}
     </div>

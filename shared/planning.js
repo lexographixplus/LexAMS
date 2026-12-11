@@ -33,7 +33,8 @@ function cleanText(value, maxLength) {
 }
 
 function cleanDate(value, label) {
-  const date = cleanText(value, 10);
+  // Dates read back from the database arrive as Date objects.
+  const date = value instanceof Date ? dateOnly(value) : cleanText(value, 10);
   if (!date) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${label} must be a valid date.`);
   return date;

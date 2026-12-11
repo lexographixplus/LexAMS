@@ -81,7 +81,12 @@ export default function Assessments() {
         points: q.points,
         sort_order: i,
       }));
-      await apiClient.from('assessment_questions').insert(qs);
+      const { error: questionsError } = await apiClient.from('assessment_questions').insert(qs);
+      if (questionsError) {
+        // Never leave a live assessment behind with some of its questions missing.
+        await apiClient.from('assessments').delete().eq('id', assess.id);
+        throw questionsError;
+      }
 
       setAssessments(prev => [assess, ...prev]);
       setForm({ title: '', description: '', activity_id: '', assessment_type: 'standalone', passing_score: 70, time_limit_minutes: '' });
