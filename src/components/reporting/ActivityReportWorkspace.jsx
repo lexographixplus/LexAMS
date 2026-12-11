@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, FilePlus2, FileText, LayoutTemplate, LockKeyhole, Pencil, Plus, Printer, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileDown, FilePlus2, FileText, LayoutTemplate, LockKeyhole, Pencil, Plus, Printer, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import { canCreateActivityReport } from '../../../shared/commercial.js';
 import { REPORT_SECTION_TYPES, REPORT_SOURCE_TYPES, reportSourceLabel } from '../../../shared/reporting.js';
 import { getActivityReportPreview } from '../../lib/activityReportPreviewDemo';
 import { isReportingPreviewDemo } from '../../lib/reportPreviewDemo';
 import { printActivityReport } from '../../lib/printActivityReport';
+import { downloadActivityReportDocx } from '../../lib/docxReport';
 import ReportDocument from './ReportDocument';
 import ReportSectionEditor from './ReportSectionEditor';
 import ReportTemplateManager from './ReportTemplateManager';
@@ -55,6 +56,7 @@ export default function ActivityReportWorkspace({ activity }) {
   const [selectedSectionId, setSelectedSectionId] = useState(null);
   const [view, setView] = useState('write');
   const [dialog, setDialog] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   const load = useCallback(() => fetch(`/api/activity-reports/${activity.id}`, { credentials: 'include' })
     .then(async response => {
@@ -108,6 +110,18 @@ export default function ActivityReportWorkspace({ activity }) {
     if (result?.reportId) { setSelectedReportId(result.reportId); setSelectedSectionId(null); setDialog(null); }
   }
 
+  async function exportWord() {
+    setExporting(true);
+    setError('');
+    try {
+      await downloadActivityReportDocx({ report, activity: data.activity, organization: data.organization });
+    } catch {
+      setError('The Word document could not be created. Try again.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function moveSection(direction) {
     const index = report.sections.findIndex(item => item.id === section.id);
     const nextIndex = index + direction;
@@ -129,7 +143,7 @@ export default function ActivityReportWorkspace({ activity }) {
     {error && <div className="activity-report-message error">{error}</div>}
 
     {!report ? <section className="activity-report-empty"><FileText size={31}/><h4>Start the living report</h4><p>Choose a reusable template now. Linked sections will fill from activity records as delivery progresses.</p><div className="activity-report-empty-templates">{visibleTemplates.slice(0, 3).map(template => <article key={template.id}><LayoutTemplate size={18}/><strong>{template.name}</strong><span>{template.sections.length} sections</span><p>{template.description}</p>{data.permissions.canCreateReports && canCreateMore && <button onClick={() => setDialog({ type: 'create', templateId: template.id })}>Use template</button>}</article>)}</div></section> : <>
-      <section className="activity-report-toolbar"><div className="activity-report-switcher"><label><span>Activity report</span><select value={report.id} onChange={event => { setSelectedReportId(event.target.value); setSelectedSectionId(null); }}>{data.reports.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><span className={`activity-report-status status-${report.status}`}>{report.status.replaceAll('_', ' ')}</span></div><div className="activity-report-actions"><div className="activity-report-view-toggle" role="group" aria-label="Report view"><button className={view === 'write' ? 'active' : ''} onClick={() => setView('write')}>Write</button><button className={view === 'preview' ? 'active' : ''} onClick={() => setView('preview')}>Preview</button></div>{(data.permissions.canManageTemplates || data.permissions.readOnlyPreview) && <button onClick={() => setDialog({ type: 'templates' })}><LayoutTemplate size={14}/>Templates{!entitlements.customReportTemplates && <span className="activity-report-pro-label">Pro editing</span>}</button>}{data.permissions.canCreateReports && (canCreateMore ? <button onClick={() => setDialog({ type: 'create' })}><FilePlus2 size={14}/>New report</button> : <button className="pro-locked" onClick={() => upgrade('multiple-activity-reports')}><LockKeyhole size={14}/>More reports · Pro</button>)}{data.permissions.canEditReports && <button onClick={() => setDialog({ type: 'details' })}><Pencil size={14}/>Details</button>}<button className="primary" onClick={() => printActivityReport(report.title)}><Printer size={14}/>Print / PDF</button></div></section>
+      <section className="activity-report-toolbar"><div className="activity-report-switcher"><label><span>Activity report</span><select value={report.id} onChange={event => { setSelectedReportId(event.target.value); setSelectedSectionId(null); }}>{data.reports.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><span className={`activity-report-status status-${report.status}`}>{report.status.replaceAll('_', ' ')}</span></div><div className="activity-report-actions"><div className="activity-report-view-toggle" role="group" aria-label="Report view"><button className={view === 'write' ? 'active' : ''} onClick={() => setView('write')}>Write</button><button className={view === 'preview' ? 'active' : ''} onClick={() => setView('preview')}>Preview</button></div>{(data.permissions.canManageTemplates || data.permissions.readOnlyPreview) && <button onClick={() => setDialog({ type: 'templates' })}><LayoutTemplate size={14}/>Templates{!entitlements.customReportTemplates && <span className="activity-report-pro-label">Pro editing</span>}</button>}{data.permissions.canCreateReports && (canCreateMore ? <button onClick={() => setDialog({ type: 'create' })}><FilePlus2 size={14}/>New report</button> : <button className="pro-locked" onClick={() => upgrade('multiple-activity-reports')}><LockKeyhole size={14}/>More reports · Pro</button>)}{data.permissions.canEditReports && <button onClick={() => setDialog({ type: 'details' })}><Pencil size={14}/>Details</button>}{entitlements.wordExport ? <button onClick={exportWord} disabled={exporting}><FileDown size={14}/>{exporting ? 'Preparing…' : 'Word'}</button> : <button className="pro-locked" onClick={() => upgrade('word-report-export')}><LockKeyhole size={14}/>Word · Pro</button>}<button className="primary" onClick={() => printActivityReport(report.title)}><Printer size={14}/>Print / PDF</button></div></section>
 
       <div className="activity-report-metrics"><article><FileText size={17}/><span><strong>{report.completion.completed}/{report.completion.total}</strong> sections complete</span></article><article><CheckCircle2 size={17}/><span><strong>{approvedCount}</strong> approved sections</span></article><article className={staleCount ? 'warning' : ''}><RefreshCw size={17}/><span><strong>{staleCount}</strong> source change{staleCount === 1 ? '' : 's'}</span></article><article><Sparkles size={17}/><span><strong>{report.sections.filter(item => item.content_state === 'generated').length}</strong> generated drafts</span></article></div>
 
