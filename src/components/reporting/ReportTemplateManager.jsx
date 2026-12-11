@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Copy, FilePlus2, GripVertical, LockKeyhole, Plus, Save, Trash2, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Copy, FilePlus2, FileUp, GripVertical, LockKeyhole, Plus, Save, Trash2, X } from 'lucide-react';
 import { REPORT_SECTION_TYPES, REPORT_SOURCE_TYPES, REPORT_VISUALIZATIONS, reportSourceLabel } from '../../../shared/reporting.js';
+import { MAX_DOCX_BYTES, readDocxTemplate } from '../../lib/docxImport';
+import ReportTemplateImport from './ReportTemplateImport';
 
 function blankSection(position = 10) {
   return { title: 'New section', section_type: 'manual', source_type: null, instructions: '', starter_text: '', visualization: 'none', is_required: true, position };
@@ -24,12 +26,36 @@ export default function ReportTemplateManager({ data, saving, onClose, onMutate,
   const commercialEnabled = Boolean(data.commercial?.entitlements?.customReportTemplates);
   const editable = data.permissions.canManageTemplates && commercialEnabled && !draft.is_builtin;
 
+  const fileRef = useRef(null);
+  const [imported, setImported] = useState(null);
+  const [importNotice, setImportNotice] = useState(null);
+
+  async function readFile(file) {
+    if (!file) return;
+    setImportNotice(null);
+    try {
+      if (file.size > MAX_DOCX_BYTES) throw new Error('This Word file is over 10 MB. Remove large pictures and try again.');
+      setImported({ fileName: file.name, source: readDocxTemplate(new Uint8Array(await file.arrayBuffer()), file.name) });
+    } catch (importError) {
+      setImportNotice({ type: 'error', text: importError.message });
+    }
+  }
+
+  function applyImported(template) {
+    setSelectedId('new');
+    setDraft(template);
+    setImported(null);
+    setImportNotice({ type: 'success', text: 'Imported but not saved yet. Choose a data source for any section LexAMS should fill in, then save the template.' });
+  }
+
   function choose(template) {
+    setImportNotice(null);
     setSelectedId(template.id);
     setDraft(cloneTemplate(template));
   }
 
   function startNew() {
+    setImportNotice(null);
     setSelectedId('new');
     setDraft(cloneTemplate(null));
   }
@@ -51,6 +77,7 @@ export default function ReportTemplateManager({ data, saving, onClose, onMutate,
   async function save() {
     const result = await onMutate('save_template', { template: draft }, draft.id ? 'Template updated.' : 'Template created.');
     if (result?.templateId) {
+      setImportNotice(null);
       setSelectedId(result.templateId);
       setDraft(current => ({ ...current, id: result.templateId, is_builtin: false }));
     }
@@ -75,14 +102,15 @@ export default function ReportTemplateManager({ data, saving, onClose, onMutate,
     }
   }
 
-  return <div className="activity-report-modal-backdrop">
+  return <><div className="activity-report-modal-backdrop">
     <section className="activity-report-modal activity-report-template-modal" role="dialog" aria-modal="true" aria-labelledby="report-template-manager-title">
       <header><div><span>Organisation reporting</span><h3 id="report-template-manager-title">Report template library</h3><p>Reuse a consistent report structure across activities. Built-in templates can be copied before customisation.</p></div><button onClick={onClose} aria-label="Close"><X size={18}/></button></header>
       {data.permissions.readOnlyPreview && <div className="activity-report-preview-note">Template management is visible for review in this read-only deploy preview.</div>}
       {!commercialEnabled && <div className="activity-report-pro-note"><LockKeyhole size={16}/><span>Your existing organisation templates remain readable. Pro is required to create, copy, edit or delete templates.</span><button className="secondary pro-locked" onClick={() => onUpgrade('custom-report-templates')}>View Pro</button></div>}
       <div className="activity-report-template-layout">
-        <aside><div className="activity-report-template-side-head"><strong>Templates</strong>{data.permissions.canManageTemplates && (commercialEnabled ? <button onClick={startNew}><FilePlus2 size={14}/>New</button> : <button className="pro-locked" onClick={() => onUpgrade('custom-report-templates')}><LockKeyhole size={13}/>Pro</button>)}</div>{data.templates.map(template => <button key={template.id} className={String(selectedId) === String(template.id) ? 'active' : ''} onClick={() => choose(template)}><span>{template.name}</span><small>{template.is_builtin ? 'Built-in starter' : 'Organisation template'} · {template.sections.length} sections</small></button>)}</aside>
+        <aside><div className="activity-report-template-side-head"><strong>Templates</strong>{data.permissions.canManageTemplates && (commercialEnabled ? <button onClick={startNew}><FilePlus2 size={14}/>New</button> : <button className="pro-locked" onClick={() => onUpgrade('custom-report-templates')}><LockKeyhole size={13}/>Pro</button>)}</div>{data.permissions.canManageTemplates && commercialEnabled && <div className="activity-report-template-import"><button onClick={() => fileRef.current?.click()} disabled={saving}><FileUp size={14}/>Import from Word</button><input ref={fileRef} hidden type="file" accept=".docx,.dotx" aria-label="Word template file" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; readFile(file); }}/></div>}{data.templates.map(template => <button key={template.id} className={String(selectedId) === String(template.id) ? 'active' : ''} onClick={() => choose(template)}><span>{template.name}</span><small>{template.is_builtin ? 'Built-in starter' : 'Organisation template'} · {template.sections.length} sections</small></button>)}</aside>
         <div className="activity-report-template-editor">
+          {importNotice && <div className={`activity-report-message ${importNotice.type} activity-report-import-notice`} role={importNotice.type === 'error' ? 'alert' : 'status'}>{importNotice.text}</div>}
           <div className="activity-report-template-fields"><label><span>Template name</span><input value={draft.name} disabled={!editable} onChange={event => setDraft({ ...draft, name: event.target.value })}/></label><label><span>Description</span><textarea value={draft.description} disabled={!editable} onChange={event => setDraft({ ...draft, description: event.target.value })}/></label></div>
           <div className="activity-report-template-section-head"><div><strong>Report sections</strong><small>Order, source and instructions are copied into each new activity report.</small></div>{editable && <button onClick={() => setDraft(current => ({ ...current, sections: [...current.sections, blankSection((current.sections.length + 1) * 10)] }))}><Plus size={14}/>Add section</button>}</div>
           <div className="activity-report-template-sections">{draft.sections.map((section, index) => <article key={section.id || `new-${index}`}>
@@ -94,5 +122,7 @@ export default function ReportTemplateManager({ data, saving, onClose, onMutate,
       </div>
       <footer><div>{selected?.is_builtin && data.permissions.canManageTemplates && (commercialEnabled ? <button className="secondary" onClick={duplicate} disabled={saving}><Copy size={14}/>Copy to organisation</button> : <button className="secondary pro-locked" onClick={() => onUpgrade('custom-report-templates')}><LockKeyhole size={14}/>Copy · Pro</button>)}{selected && !selected.is_builtin && data.permissions.canManageTemplates && commercialEnabled && <button className="danger-text" onClick={remove} disabled={saving}><Trash2 size={14}/>Delete template</button>}</div><div><button className="secondary" onClick={onClose}>Close</button>{editable && <button className="primary" onClick={save} disabled={saving || !draft.name.trim() || !draft.sections.length}><Save size={14}/>{saving ? 'Saving…' : 'Save template'}</button>}</div></footer>
     </section>
-  </div>;
+  </div>
+  {imported && <ReportTemplateImport source={imported.source} fileName={imported.fileName} onClose={() => setImported(null)} onUse={applyImported}/>}
+  </>;
 }

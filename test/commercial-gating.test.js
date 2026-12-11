@@ -16,6 +16,7 @@ test('Free includes core planning and one basic report while Pro unlocks advance
   assert.equal(free.narrativeGeneration, false);
   assert.equal(free.reportApprovals, false);
   assert.equal(free.reportStructureEditing, false);
+  assert.equal(free.wordExport, false);
 
   assert.equal(pro.sessionCsvImport, true);
   assert.equal(pro.reportsPerActivity, 25);
@@ -23,6 +24,7 @@ test('Free includes core planning and one basic report while Pro unlocks advance
   assert.equal(pro.narrativeGeneration, true);
   assert.equal(pro.reportApprovals, true);
   assert.equal(pro.reportStructureEditing, true);
+  assert.equal(pro.wordExport, true);
 });
 
 test('report limits and Free workflow states are deterministic', () => {

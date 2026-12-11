@@ -6,6 +6,7 @@ export const PHASE_TWO_ENTITLEMENTS = Object.freeze({
     narrativeGeneration: false,
     reportApprovals: false,
     reportStructureEditing: false,
+    wordExport: false,
   }),
   pro: Object.freeze({
     sessionCsvImport: true,
@@ -14,6 +15,7 @@ export const PHASE_TWO_ENTITLEMENTS = Object.freeze({
     narrativeGeneration: true,
     reportApprovals: true,
     reportStructureEditing: true,
+    wordExport: true,
   }),
 });
 

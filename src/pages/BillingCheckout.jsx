@@ -16,6 +16,7 @@ const featureReasons = {
   'multiple-activity-reports': 'Create more than one report for the same activity.',
   'custom-report-structures': 'Add, remove and reorder sections for a tailored report structure.',
   'narrative-generation': 'Generate and refresh evidence-grounded narrative drafts from verified activity records.',
+  'word-report-export': 'Download activity reports as editable Word documents.',
   'report-approvals': 'Move reports through review and protect approved writing.',
 };
 
