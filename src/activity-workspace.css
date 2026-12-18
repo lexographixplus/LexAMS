@@ -290,6 +290,22 @@
 .lexops-custom-row { display: grid; grid-template-columns: 1.5fr .8fr auto auto; align-items: center; gap: 7px; }
 .lexops-custom-row .wide { grid-column: 1 / -1; }
 .lexops-inline-check { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: 12px; }
+.lexcopy-list { margin-top: 14px; }
+.lexcopy-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.lexcopy-tools .lexops-search { flex: 0 1 280px; }
+.lexcopy-rows { max-height: 360px; overflow-y: auto; border: 1px solid var(--border-default); border-radius: 10px; }
+.lexcopy-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-bottom: 1px solid var(--border-default); cursor: pointer;
+}
+.lexcopy-row:last-child { border-bottom: 0; }
+.lexcopy-row:hover { background: var(--surface-muted); }
+.lexcopy-row:focus-within { outline: 2px solid var(--color-navy-700); outline-offset: -2px; }
+.lexcopy-row > span:nth-child(2) > span { display: block; }
+.lexcopy-row.is-skipped { cursor: default; }
+.lexcopy-row.is-skipped .lexops-person-name { color: var(--text-tertiary); }
+.lexcopy-skip { color: var(--text-tertiary); font-size: 12px; font-weight: 750; }
+.lexcopy-summary { margin: 12px 0 0; color: var(--text-secondary); font-size: 12px; font-weight: 750; }
 
 .lexops-poster,
 .lexdaily-poster {
@@ -388,6 +404,8 @@
   .lexops-form-grid .wide { grid-column: auto; }
   .lexops-custom-row { grid-template-columns: 1fr; }
   .lexops-custom-row .wide { grid-column: auto; }
+  .lexcopy-row { grid-template-columns: auto minmax(0, 1fr); }
+  .lexcopy-skip { grid-column: 2; }
 }
 @media print {
   body * { visibility: hidden !important; }

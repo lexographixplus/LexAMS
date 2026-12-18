@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, Clock3, Copy, Edit3, Link2, Plus, Printer, QrCode as QrIcon, RotateCcw, Search, Settings2, UserCheck, WifiOff, X } from 'lucide-react';
+import { Check, Clock3, Copy, Edit3, Link2, Plus, Printer, QrCode as QrIcon, RotateCcw, Search, Settings2, UserCheck, UserPlus, WifiOff, X } from 'lucide-react';
 import QrCode from './QrCode';
+import CopyParticipantsDialog from './CopyParticipantsDialog';
+import { useData } from '../contexts/DataContext';
 import { shortLink } from '../lib/shareLink';
 
 function dateValue(value) { return value ? String(value).slice(0, 10) : ''; }
@@ -178,6 +180,8 @@ export default function ActivityOperationsPanel({ mode = 'all' }) {
   const [registrationFilter, setRegistrationFilter] = useState('confirmed');
   const [sessionDialog, setSessionDialog] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const { activities, mergeRegistrations } = useData();
   const [poster, setPoster] = useState(null);
   const [saving, setSaving] = useState(false);
   const [queue, setQueue] = useState([]);
@@ -233,6 +237,15 @@ export default function ActivityOperationsPanel({ mode = 'all' }) {
   async function saveSettings(settings) {
     const ok = await mutate('update_registration_settings', { settings }, 'Registration settings updated');
     if (ok) setSettingsOpen(false);
+  }
+
+  async function copyParticipants(sourceActivityId, participantIds) {
+    const result = await api(id, { method: 'POST', body: JSON.stringify({ action: 'copy_registrations', sourceActivityId, participantIds }) });
+    mergeRegistrations(result.registrations);
+    await refresh(true);
+    setCopyOpen(false);
+    setRegistrationFilter('confirmed');
+    notify(`${result.added} participant${result.added === 1 ? '' : 's'} added${result.skipped ? ` · ${result.skipped} skipped` : ''}`);
   }
 
   async function setAttendance(participantId, status) {
@@ -326,6 +339,7 @@ export default function ActivityOperationsPanel({ mode = 'all' }) {
           {showRegistration && <>
             <button className="lexops-secondary" onClick={() => copy(registrationLink, 'Registration link')}><Copy size={14} /> Registration link</button>
             <button className="lexops-secondary" onClick={() => setPoster({ kicker: 'Activity registration', title: activity.title, subtitle: 'Scan to register for this activity.', value: registrationLink })}><QrIcon size={14} /> Registration QR</button>
+            <button className="lexops-secondary" onClick={() => setCopyOpen(true)}><UserPlus size={14} /> Add from another activity</button>
             <button className="lexops-secondary" onClick={() => setSettingsOpen(true)}><Settings2 size={14} /> Settings</button>
           </>}
         </div>
@@ -400,6 +414,7 @@ export default function ActivityOperationsPanel({ mode = 'all' }) {
       </div>
 
       {showAttendance && sessionDialog && <SessionDialog initial={sessionDialog.session} defaultDate={dateValue(activity.start_date)} onClose={() => setSessionDialog(null)} onSave={saveSession} saving={saving} />}
+      {showRegistration && copyOpen && <CopyParticipantsDialog activity={activity} registrations={registrations} activities={activities} loadSource={sourceId => api(sourceId)} onCopy={copyParticipants} onClose={() => setCopyOpen(false)} />}
       {showRegistration && settingsOpen && <SettingsDialog activity={activity} onClose={() => setSettingsOpen(false)} onSave={saveSettings} saving={saving} />}
       <Poster poster={poster} onClose={() => setPoster(null)} />
       {toast && <div className="lexops-toast">{toast}</div>}

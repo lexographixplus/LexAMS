@@ -2,6 +2,7 @@ import type { Config, Context } from '@netlify/functions';
 import { getPool } from './_shared/db';
 import { requireTenant } from './_shared/tenant';
 import { isPreviewDeployment, previewReadOnlyResponse } from './_shared/preview';
+import { MAX_COPY_PARTICIPANTS, planRegistrationCopy } from '../../shared/registration-copy.js';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -331,6 +332,80 @@ export default async (request: Request, context: Context) => {
         if (status === 'cancelled') promoted = await promoteWaitlist(client as ReturnType<typeof getPool>, orgId, lockedActivity);
         await client.query('commit');
         return json({ registration: updated.rows[0], promoted });
+      } catch (error) {
+        await client.query('rollback').catch(() => undefined);
+        throw error;
+      } finally { client.release(); }
+    }
+
+    if (action === 'copy_registrations') {
+      // Add people who are confirmed on another activity in this workspace to
+      // this one. Everyone added is confirmed; people already registered here,
+      // in any status, are left as they are. Capacity is all or nothing.
+      const sourceActivityId = num(body.sourceActivityId);
+      if (!sourceActivityId || sourceActivityId === activityId) return json({ error: 'Choose a different activity to copy from.' }, 400);
+      if (body.participantIds != null && !Array.isArray(body.participantIds)) return json({ error: 'Invalid participant selection.' }, 400);
+      if (Array.isArray(body.participantIds) && !body.participantIds.length) return json({ error: 'Choose at least one person to add.' }, 400);
+      if (Array.isArray(body.participantIds) && body.participantIds.length > MAX_COPY_PARTICIPANTS) return json({ error: `Copy at most ${MAX_COPY_PARTICIPANTS} people at a time.` }, 400);
+      const client = await db.connect();
+      try {
+        await client.query('begin');
+        const lockedTarget = await client.query(
+          `select id, registration_capacity from activities where id=$1 and organization_id=$2 for update`,
+          [activityId, orgId]
+        );
+        if (!lockedTarget.rowCount) { await client.query('rollback'); return json({ error: 'Activity not found.' }, 404); }
+        const source = await client.query(
+          `select id, title from activities where id=$1 and organization_id=$2 limit 1`,
+          [sourceActivityId, orgId]
+        );
+        if (!source.rowCount) { await client.query('rollback'); return json({ error: 'The activity to copy from was not found.' }, 404); }
+        const [sourceRegs, targetRegs] = await Promise.all([
+          client.query(
+            `select r.participant_id from registrations r
+             join participants p on p.id=r.participant_id and p.organization_id=r.organization_id
+             where r.organization_id=$1 and r.activity_id=$2 and r.status='confirmed'`,
+            [orgId, sourceActivityId]
+          ),
+          client.query(
+            `select participant_id, status from registrations where organization_id=$1 and activity_id=$2`,
+            [orgId, activityId]
+          ),
+        ]);
+        const plan = planRegistrationCopy({
+          sourceConfirmedIds: sourceRegs.rows.map(row => Number(row.participant_id)),
+          requestedIds: body.participantIds ?? undefined,
+          targetRegistrations: targetRegs.rows,
+          capacity: lockedTarget.rows[0].registration_capacity,
+        });
+        if (plan.invalid.length) {
+          await client.query('rollback');
+          return json({ error: 'Some of the people chosen are no longer confirmed on that activity. Nobody was added; reopen the list and try again.' }, 409);
+        }
+        if (plan.overBy > 0) {
+          await client.query('rollback');
+          return json({ error: `This activity has ${plan.free} free place${plan.free === 1 ? '' : 's'}. Untick ${plan.overBy} ${plan.overBy === 1 ? 'person' : 'people'} or raise the capacity. Nobody was added.`, free: plan.free, over_by: plan.overBy }, 409);
+        }
+        const inserted = plan.add.length ? await client.query(
+          `insert into registrations (organization_id, activity_id, participant_id, status, confirmed_at, reference_code)
+           select $1, $2, chosen.id, 'confirmed', now(), 'REG-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10))
+           from unnest($3::bigint[]) as chosen(id)
+           on conflict (activity_id, participant_id) do nothing
+           returning *`,
+          [orgId, activityId, plan.add]
+        ) : { rows: [] as any[] };
+        const insertedIds = new Set(inserted.rows.map(row => Number(row.participant_id)));
+        const skipped = [
+          ...plan.skipped,
+          ...plan.add.filter(id => !insertedIds.has(id)).map(id => ({ participant_id: id, status: 'confirmed' })),
+        ];
+        await client.query(
+          `insert into audit_log (organization_id, user_id, action, entity_type, entity_id, metadata)
+           values ($1,$2,'registrations.copied','activity',$3,$4::jsonb)`,
+          [orgId, tenant.user.id, String(activityId), JSON.stringify({ source_activity_id: sourceActivityId, added: inserted.rows.length, skipped: skipped.length })]
+        );
+        await client.query('commit');
+        return json({ added: inserted.rows.length, skipped: skipped.length, registrations: inserted.rows, skipped_participants: skipped });
       } catch (error) {
         await client.query('rollback').catch(() => undefined);
         throw error;

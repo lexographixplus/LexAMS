@@ -147,6 +147,20 @@ export function DataProvider({ children }) {
     const data = await mutate('add_registration', { activityId, participantId });
     setRegistrations(prev => prev.some(r => r.id === data.id) ? prev : [...prev, data]); return data;
   }, [mutate]);
+  // Registrations created elsewhere (for example the activity operations
+  // workspace) are merged in so other pages see them without a full reload.
+  const mergeRegistrations = useCallback((rows) => {
+    if (!Array.isArray(rows) || !rows.length) return;
+    setRegistrations(prev => {
+      const next = [...prev];
+      for (const reg of rows) {
+        const index = next.findIndex(item => item.id === reg.id);
+        if (index >= 0) next[index] = reg;
+        else next.push(reg);
+      }
+      return next;
+    });
+  }, []);
   const upsertAttendance = useCallback(async (activityId, participantId, sessionLabel, status) => {
     const data = await mutate('upsert_attendance', { activityId, participantId, sessionLabel, status });
     setAttendance(prev => {
@@ -171,7 +185,7 @@ export function DataProvider({ children }) {
     activities, participants, registrations, attendance, certificates, surveys, assessments,
     getActivity, getParticipant, getRegsForActivity, getAttForActivity, getDoneSessions, getAttendancePct,
     addActivity, updateActivity, deleteActivity, addParticipant, updateParticipant, deleteParticipant,
-    addRegistration, upsertAttendance, issueCertificate, setSurveys, setAssessments, isAdmin,
+    addRegistration, mergeRegistrations, upsertAttendance, issueCertificate, setSurveys, setAssessments, isAdmin,
   }}>{children}</DataContext.Provider>;
 }
 
