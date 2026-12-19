@@ -92,3 +92,12 @@ test('the Participants tab offers Add from another activity', async () => {
   assert.match(dialog, /disabled=\{Boolean\(status\) \|\| saving\}/);
   assert.match(dialog, /plan\.overBy > 0/);
 });
+
+test('copied people are confirmed even when the activity requires approval', async () => {
+  const ops = await source('netlify/functions/activity-operations.ts');
+  const start = ops.indexOf("action === 'copy_registrations'");
+  const block = ops.slice(start, ops.indexOf("return json({ error: 'Unsupported activity operation.' }", start));
+  assert.doesNotMatch(block, /registration_approval_required/);
+  assert.doesNotMatch(block, /'pending'/);
+  assert.match(block, /select \$1, \$2, chosen\.id, 'confirmed', now\(\)/);
+});

@@ -340,8 +340,10 @@ export default async (request: Request, context: Context) => {
 
     if (action === 'copy_registrations') {
       // Add people who are confirmed on another activity in this workspace to
-      // this one. Everyone added is confirmed; people already registered here,
-      // in any status, are left as they are. Capacity is all or nothing.
+      // this one. Everyone added is confirmed, even when this activity requires
+      // approval: they are already confirmed people from the same workspace, so
+      // staff copying them is the approval. People already registered here, in
+      // any status, are left as they are. Capacity is all or nothing.
       const sourceActivityId = num(body.sourceActivityId);
       if (!sourceActivityId || sourceActivityId === activityId) return json({ error: 'Choose a different activity to copy from.' }, 400);
       if (body.participantIds != null && !Array.isArray(body.participantIds)) return json({ error: 'Invalid participant selection.' }, 400);
